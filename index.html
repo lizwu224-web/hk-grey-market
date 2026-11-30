@@ -486,29 +486,51 @@
   function renderCharts() {
     const labels = currentRecords.map(r => r.time);
     
-    // 1. 現價對比圖
+    // 1. 現價對比圖 (Futu 橙色實線, Phillip 藍色虛線)
     if (charts.price) charts.price.destroy();
     charts.price = new Chart(document.getElementById('priceChart'), {
       type: 'line',
       data: {
         labels,
         datasets: [
-          { label: 'Futu', data: currentRecords.map(r => r.futuPrice), borderColor: '#3b82f6', tension: 0.1 },
-          { label: 'Phillip', data: currentRecords.map(r => r.phillipPrice), borderColor: '#9ca3af', borderDash: [5, 5], tension: 0.1 }
+          { 
+            label: 'Futu', 
+            data: currentRecords.map(r => r.futuPrice), 
+            borderColor: '#f97316', // 橙色
+            tension: 0.1 
+          },
+          { 
+            label: 'Phillip', 
+            data: currentRecords.map(r => r.phillipPrice), 
+            borderColor: '#3b82f6', // 藍色
+            borderDash: [5, 5], 
+            tension: 0.1 
+          }
         ]
       },
       options: chartOptions
     });
 
-    // 2. 成交額對比圖
+    // 2. 成交額對比圖 (Futu 橙色實線, Phillip 藍色虛線)
     if (charts.turnover) charts.turnover.destroy();
     charts.turnover = new Chart(document.getElementById('turnoverChart'), {
       type: 'line',
       data: {
         labels,
         datasets: [
-          { label: 'Futu', data: currentRecords.map(r => r.futuTurnover), borderColor: '#3b82f6', tension: 0.1 },
-          { label: 'Phillip', data: currentRecords.map(r => r.phillipTurnover), borderColor: '#9ca3af', borderDash: [5, 5], tension: 0.1 }
+          { 
+            label: 'Futu', 
+            data: currentRecords.map(r => r.futuTurnover), 
+            borderColor: '#f97316', // 橙色
+            tension: 0.1 
+          },
+          { 
+            label: 'Phillip', 
+            data: currentRecords.map(r => r.phillipTurnover), 
+            borderColor: '#3b82f6', // 藍色
+            borderDash: [5, 5], 
+            tension: 0.1 
+          }
         ]
       },
       options: chartOptions
@@ -707,33 +729,4 @@
         const todayData = data.filter(r => r.date === today);
         
         if (todayData.length > 0) {
-          // 這裡因為 data.json 只有最後一筆，我們只能模擬時間軸
-          // 真實情況下，你應該在 GitHub Actions 裡把同一天不同時間段的記錄都存下來
-          currentRecords = todayData.map((r, i) => ({
-            time: `記錄${i+1}`,
-            futuTurnover: r.futu_turnover,
-            phillipTurnover: r.phillip_turnover,
-            futuPrice: r.futu_price,
-            phillipPrice: r.phillip_price
-          }));
-        }
-      }
-    } catch (e) {
-      console.log('使用模擬數據，因為:', e.message);
-    }
-    
-    // 無論是否加載成功，都渲染（若無加載則顯示 Mock 數據）
-    renderCurrentTable();
-    renderHistoryTable();
-    renderCharts();
-  }
-
-  // 頁面加載完成後執行
-  document.addEventListener('DOMContentLoaded', () => {
-    updateTimePreview(); // 初始化彈窗預覽
-    loadRealData();      // 加載真實數據或 mock 數據
-  });
-
-</script>
-</body>
-</html>
+         
