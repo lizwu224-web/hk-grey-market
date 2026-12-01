@@ -113,13 +113,28 @@
       box-shadow: 0 1px 3px rgba(0,0,0,0.05);
     }
     .card-header {
+      position: relative;
       display: flex;
-      justify-content: space-between;
+      justify-content: center; /* 讓標題居中 */
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 24px;
+      min-height: 40px;
     }
-    .card-title { font-size: 16px; font-weight: 600; }
-    .card-actions { display: flex; gap: 6px; }
+    .card-title { 
+      /* 精緻的重點樣式 */
+      font-size: 22px; 
+      font-weight: 700; 
+      letter-spacing: 1px;
+      color: #1f2937; 
+    }
+    .card-actions { 
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex; 
+      gap: 6px; 
+    }
 
     /* --- 表格樣式 --- */
     table { width: 100%; border-collapse: collapse; text-align: left; background: #fff; }
@@ -204,6 +219,8 @@
       .charts-grid { grid-template-columns: 1fr; }
       .header { flex-direction: column; align-items: flex-start; gap: 12px; }
       .header-controls { flex-wrap: wrap; }
+      .card-header { flex-direction: column; gap: 10px; }
+      .card-actions { position: static; transform: none; justify-content: center; }
     }
   </style>
 </head>
@@ -228,10 +245,10 @@
 
   <div class="status-badge" style="justify-content: flex-end; margin-bottom: 10px;">
     <span id="statusText">16:40 · 正在收看早段的記錄</span>
-    <button class="btn btn-outline btn-sm" onclick="document.getElementById('statusText').innerText = '已關閉狀態提示'">關閉</button>
+    <button class="btn btn-outline btn-sm no-capture" onclick="document.getElementById('statusText').innerText = '已關閉狀態提示'">關閉</button>
   </div>
 
-  <div class="alert">
+  <div class="alert no-capture">
     除首頁暗盤沒有列出新股，開始後會自動帶入。
   </div>
 
@@ -239,7 +256,8 @@
   <div class="card" id="currentCard">
     <div class="card-header">
       <div class="card-title">9941.HK</div>
-      <div class="card-actions">
+      <!-- 按鈕組標記 no-capture，截圖時隱藏 -->
+      <div class="card-actions no-capture">
         <button class="btn btn-outline btn-sm" onclick="addEmptyRow()">加一列</button>
         <button class="btn btn-outline btn-sm" onclick="exportExcel()">Excel</button>
         <button class="btn btn-outline btn-sm" onclick="exportCSV()">CSV</button>
@@ -254,7 +272,7 @@
           <th>Time</th>
           <th colspan="3" class="text-center" style="border-right: 1px solid var(--border-color);">Turnover</th>
           <th colspan="3" class="text-center" style="border-right: 1px solid var(--border-color);">Price (HKD)</th>
-          <th>操作</th>
+          <th class="no-capture">操作</th> <!-- 操作列標記 no-capture -->
         </tr>
         <tr>
           <th></th>
@@ -264,7 +282,7 @@
           <th class="text-right">Futu</th>
           <th class="text-right">Phillip</th>
           <th class="text-right" style="border-right: 1px solid var(--border-color);">Diff</th>
-          <th></th>
+          <th class="no-capture"></th>
         </tr>
       </thead>
       <tbody id="currentTableBody">
@@ -287,7 +305,9 @@
   <div class="card" id="pastCard">
     <div class="card-header">
       <div class="card-title">過往對比</div>
-      <button class="btn btn-outline btn-sm" onclick="takeScreenshot('pastCard', '過往對比_截圖')">PNG</button>
+      <div class="card-actions no-capture">
+        <button class="btn btn-outline btn-sm" onclick="takeScreenshot('pastCard', '過往對比_截圖')">PNG</button>
+      </div>
     </div>
     <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
       每次報價都會留下。這裡用每個暗盤日的最後一筆，比較富途和輝立的價差、成交額差。
@@ -336,14 +356,14 @@
   </div>
 
   <!-- 手動輸入區 -->
-  <div class="card" style="padding: 16px;">
+  <div class="card no-capture" style="padding: 16px;">
     <div class="manual-input-area" style="margin-top: 0;">
       <input type="text" id="manualInput" placeholder="人手加入：除自動記錄外，仍可隨時在記錄輸入（例：2005, 26.52）">
       <button class="btn btn-outline" onclick="addManualRecord()">加入</button>
     </div>
   </div>
 
-  <p class="footer-text">
+  <p class="footer-text no-capture">
     全數值 - 富途及輝立，成交額為顯示最高/低的，或按你手動輸入的「1」即可。可以隨時按你的操作，程式會自動對齊兩者，預設時間不會重覆。
   </p>
 </div>
@@ -437,7 +457,7 @@
         <td class="text-right">${row.futuPrice.toFixed(2)}</td>
         <td class="text-right">${row.phillipPrice.toFixed(2)}</td>
         <td class="text-right ${priceDiffClass}" style="border-right: 1px solid var(--border-color);">${priceDiff}</td>
-        <td class="text-center" style="color: #ccc;">
+        <td class="text-center no-capture" style="color: #ccc;">
           <span class="action-icon" onclick="deleteCurrentRecord(${index})">🗑️</span>
         </td>
       `;
@@ -555,14 +575,10 @@
   // 4. 完善的功能：導出 Excel, CSV, PNG (導出當前明細)
   // ==========================================
   
-  // 匯出 Excel (導出當前表格的所有時間段明細)
   window.exportExcel = function() {
     if (currentRecords.length === 0) return alert("當前沒有明細數據可以導出");
-    
-    // 獲取頂部選擇的日期
     const exportDate = document.getElementById('recordDate').value || new Date().toISOString().split('T')[0];
 
-    // 將當前表格的每一行映射為導出對象
     const exportData = currentRecords.map(r => ({
       "日期時間": `${exportDate} ${r.time}`,
       "代號": "9941.HK", 
@@ -580,10 +596,8 @@
     XLSX.writeFile(wb, `暗盤明細_${exportDate}.xlsx`);
   };
 
-  // 匯出 CSV (導出當前表格的所有時間段明細)
   window.exportCSV = function() {
     if (currentRecords.length === 0) return alert("當前沒有明細數據可以導出");
-    
     const exportDate = document.getElementById('recordDate').value || new Date().toISOString().split('T')[0];
     const header = ["日期時間", "代號", "富途價格", "輝立價格", "價差", "富途成交(M)", "輝立成交(M)", "成交差(M)"];
     
@@ -606,24 +620,41 @@
     link.click();
   };
 
-  // 一鍵截圖 (PNG)
+  // 一鍵截圖 (PNG) - 支援隱藏按鈕及提升清晰度
   window.takeScreenshot = function(elementId, filename) {
     const element = document.getElementById(elementId);
     if (!element) return;
     
+    // 尋找該區域內所有標記為 no-capture 的元素並隱藏
+    const elementsToHide = element.querySelectorAll('.no-capture');
+    elementsToHide.forEach(el => {
+      el.dataset.originalDisplay = el.style.display; // 保存原本的 display 狀態
+      el.style.display = 'none';
+    });
+    
     document.body.style.cursor = 'wait';
     
     html2canvas(element, { 
-      scale: 2,
+      scale: 3, // 提升截圖清晰度至 3 倍
       useCORS: true,
       backgroundColor: '#f7f9fa'
     }).then(canvas => {
+      // 截圖完成後恢復顯示
+      elementsToHide.forEach(el => {
+        el.style.display = el.dataset.originalDisplay || '';
+      });
+      
       const link = document.createElement('a');
       link.download = `${filename}_${new Date().getTime()}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
       document.body.style.cursor = 'default';
     }).catch(err => {
+      // 出錯時也要恢復顯示
+      elementsToHide.forEach(el => {
+        el.style.display = el.dataset.originalDisplay || '';
+      });
+      
       console.error('截圖失敗', err);
       alert('截圖失敗，請重試');
       document.body.style.cursor = 'default';
@@ -631,7 +662,7 @@
   };
 
   // ==========================================
-  // 5. 其他交互功能 (時段過濾、清除、手動加入)
+  // 5. 其他交互功能
   // ==========================================
   
   window.deleteCurrentRecord = function(index) {
@@ -692,7 +723,7 @@
   };
 
   // ==========================================
-  // 6. 開始記錄 (定時刷新 data.json)
+  // 6. 開始記錄
   // ==========================================
   document.getElementById('startRecordBtn').addEventListener('click', function() {
     if (refreshInterval) {
@@ -753,10 +784,6 @@
     renderCurrentTable();
     renderHistoryTable();
     renderCharts();
-    
-    if (!isBackground) {
-      console.log("數據加載完成");
-    }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
