@@ -115,13 +115,12 @@
     .card-header {
       position: relative;
       display: flex;
-      justify-content: center; /* 讓標題居中 */
+      justify-content: center;
       align-items: center;
       margin-bottom: 24px;
       min-height: 40px;
     }
     .card-title { 
-      /* 精緻的重點樣式 */
       font-size: 22px; 
       font-weight: 700; 
       letter-spacing: 1px;
@@ -199,7 +198,6 @@
     .close-btn { cursor: pointer; font-size: 20px; color: var(--text-muted); border: none; background: none; }
     
     .toggle-row { display: flex; justify-content: space-between; align-items: center; margin: 16px 0; }
-    /* Toggle Switch 樣式 */
     .switch { position: relative; display: inline-block; width: 40px; height: 22px; }
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
@@ -214,7 +212,6 @@
     .time-preview { font-size: 12px; color: var(--text-muted); margin-bottom: 20px; word-break: break-all; line-height: 1.5; }
     .modal-footer { display: flex; justify-content: flex-end; }
 
-    /* 響應式調整 */
     @media (max-width: 768px) {
       .charts-grid { grid-template-columns: 1fr; }
       .header { flex-direction: column; align-items: flex-start; gap: 12px; }
@@ -227,10 +224,9 @@
 <body>
 
 <div class="container" id="mainContainer">
-  <!-- Header -->
   <div class="header">
     <h1>暗盤記錄</h1>
-    <div class="header-controls">
+    <div class="header-controls no-capture">
       <input type="date" id="recordDate" value="2026-11-23">
       <div class="btn-group">
         <button class="btn btn-black" id="startRecordBtn">開始記錄</button>
@@ -243,20 +239,18 @@
     </div>
   </div>
 
-  <div class="status-badge" style="justify-content: flex-end; margin-bottom: 10px;">
+  <div class="status-badge no-capture" style="justify-content: flex-end; margin-bottom: 10px;">
     <span id="statusText">16:40 · 正在收看早段的記錄</span>
-    <button class="btn btn-outline btn-sm no-capture" onclick="document.getElementById('statusText').innerText = '已關閉狀態提示'">關閉</button>
+    <button class="btn btn-outline btn-sm" onclick="document.getElementById('statusText').innerText = '已關閉狀態提示'">關閉</button>
   </div>
 
   <div class="alert no-capture">
     除首頁暗盤沒有列出新股，開始後會自動帶入。
   </div>
 
-  <!-- 當前記錄卡片 -->
   <div class="card" id="currentCard">
     <div class="card-header">
       <div class="card-title">9941.HK</div>
-      <!-- 按鈕組標記 no-capture，截圖時隱藏 -->
       <div class="card-actions no-capture">
         <button class="btn btn-outline btn-sm" onclick="addEmptyRow()">加一列</button>
         <button class="btn btn-outline btn-sm" onclick="exportExcel()">Excel</button>
@@ -272,7 +266,7 @@
           <th>Time</th>
           <th colspan="3" class="text-center" style="border-right: 1px solid var(--border-color);">Turnover</th>
           <th colspan="3" class="text-center" style="border-right: 1px solid var(--border-color);">Price (HKD)</th>
-          <th class="no-capture">操作</th> <!-- 操作列標記 no-capture -->
+          <th class="no-capture">操作</th>
         </tr>
         <tr>
           <th></th>
@@ -285,12 +279,9 @@
           <th class="no-capture"></th>
         </tr>
       </thead>
-      <tbody id="currentTableBody">
-        <!-- JS 動態渲染 -->
-      </tbody>
+      <tbody id="currentTableBody"></tbody>
     </table>
 
-    <!-- 實時圖表 -->
     <div class="charts-grid">
       <div class="chart-container">
         <canvas id="priceChart"></canvas>
@@ -301,7 +292,6 @@
     </div>
   </div>
 
-  <!-- 過往對比卡片 -->
   <div class="card" id="pastCard">
     <div class="card-header">
       <div class="card-title">過往對比</div>
@@ -316,7 +306,7 @@
     <div class="past-charts-grid">
       <div>
         <h3 style="font-size: 14px; margin-bottom: 12px;">最後報價價差 (富途 - 輝立)</h3>
-        <div style="height: 120px; width: 60px;"> <!-- 模擬柱狀圖大小 -->
+        <div style="height: 120px; width: 60px;">
           <canvas id="pastSpreadBarChart"></canvas>
         </div>
       </div>
@@ -335,7 +325,6 @@
       </div>
     </div>
 
-    <!-- 歷史表格 -->
     <table style="margin-top: 20px;">
       <thead>
         <tr>
@@ -349,13 +338,10 @@
           <th>成交差</th>
         </tr>
       </thead>
-      <tbody id="historyTableBody">
-        <!-- JS 動態渲染歷史數據 -->
-      </tbody>
+      <tbody id="historyTableBody"></tbody>
     </table>
   </div>
 
-  <!-- 手動輸入區 -->
   <div class="card no-capture" style="padding: 16px;">
     <div class="manual-input-area" style="margin-top: 0;">
       <input type="text" id="manualInput" placeholder="人手加入：除自動記錄外，仍可隨時在記錄輸入（例：2005, 26.52）">
@@ -368,56 +354,30 @@
   </p>
 </div>
 
-<!-- 設置彈窗 (Modal) -->
 <div class="modal-overlay" id="settingsModal">
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title">自動記錄時段</div>
       <button class="close-btn" onclick="toggleModal(false)">×</button>
     </div>
-    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">
-      只影響之後的自動記錄。收市時間若不在區間上，仍會多記一次。
-    </p>
-
+    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">只影響之後的自動記錄。收市時間若不在區間上，仍會多記一次。</p>
     <div class="toggle-row">
       <span style="font-size: 14px; font-weight: 500;">跟隨暗盤實的時段</span>
-      <label class="switch">
-        <input type="checkbox" id="followMarketToggle" checked>
-        <span class="slider"></span>
-      </label>
+      <label class="switch"><input type="checkbox" id="followMarketToggle" checked><span class="slider"></span></label>
     </div>
-
     <div class="input-row">
-      <div class="input-group">
-        <label>開始</label>
-        <input type="time" id="startTime" value="16:15">
-      </div>
-      <div class="input-group">
-        <label>結束</label>
-        <input type="time" id="endTime" value="18:30">
-      </div>
+      <div class="input-group"><label>開始</label><input type="time" id="startTime" value="16:15"></div>
+      <div class="input-group"><label>結束</label><input type="time" id="endTime" value="18:30"></div>
     </div>
-
     <div class="input-group" style="margin-bottom: 16px;">
-      <label>間隔 (分鐘)</label>
-      <input type="number" id="intervalMins" value="30" min="1">
+      <label>間隔 (分鐘)</label><input type="number" id="intervalMins" value="30" min="1">
     </div>
-
-    <div class="time-preview" id="timePreview">
-      <!-- 動態生成預覽 -->
-    </div>
-
-    <div class="modal-footer">
-      <button class="btn btn-black" onclick="saveSettings()">儲存</button>
-    </div>
+    <div class="time-preview" id="timePreview"></div>
+    <div class="modal-footer"><button class="btn btn-black" onclick="saveSettings()">儲存</button></div>
   </div>
 </div>
 
 <script>
-  // ==========================================
-  // 1. 狀態與數據定義
-  // ==========================================
-  
   let currentRecords = [
     { time: "16:20", futuTurnover: 13.20, phillipTurnover: 10.80, futuPrice: 56.80, phillipPrice: 54.30 },
     { time: "16:50", futuTurnover: 20.80, phillipTurnover: 21.40, futuPrice: 52.40, phillipPrice: 49.80 },
@@ -434,66 +394,57 @@
   let charts = { price: null, turnover: null, pastBar: null, pastLine: null };
   let refreshInterval = null;
 
-  // ==========================================
-  // 2. 表格渲染邏輯
-  // ==========================================
   function renderCurrentTable() {
     const tbody = document.getElementById('currentTableBody');
     tbody.innerHTML = '';
-    
     currentRecords.forEach((row, index) => {
       const turnoverDiff = (row.futuTurnover - row.phillipTurnover).toFixed(2);
       const priceDiff = (row.futuPrice - row.phillipPrice).toFixed(2);
-      
       const turnoverDiffClass = turnoverDiff > 0 ? 'diff-green' : (turnoverDiff < 0 ? 'diff-red' : '');
       const priceDiffClass = priceDiff > 0 ? 'diff-green' : (priceDiff < 0 ? 'diff-red' : '');
 
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td style="color: var(--text-muted);">${row.time} <br><span style="font-size:11px">人手</span></td>
-        <td class="text-right">${row.futuTurnover.toFixed(2)}</td>
-        <td class="text-right">${row.phillipTurnover.toFixed(2)}</td>
-        <td class="text-right ${turnoverDiffClass}" style="border-right: 1px solid var(--border-color);">${turnoverDiff}</td>
-        <td class="text-right">${row.futuPrice.toFixed(2)}</td>
-        <td class="text-right">${row.phillipPrice.toFixed(2)}</td>
-        <td class="text-right ${priceDiffClass}" style="border-right: 1px solid var(--border-color);">${priceDiff}</td>
-        <td class="text-center no-capture" style="color: #ccc;">
-          <span class="action-icon" onclick="deleteCurrentRecord(${index})">🗑️</span>
-        </td>
+      tbody.innerHTML += `
+        <tr>
+          <td style="color: var(--text-muted);">${row.time} <br><span style="font-size:11px">人手</span></td>
+          <td class="text-right">${row.futuTurnover.toFixed(2)}</td>
+          <td class="text-right">${row.phillipTurnover.toFixed(2)}</td>
+          <td class="text-right ${turnoverDiffClass}" style="border-right: 1px solid var(--border-color);">${turnoverDiff}</td>
+          <td class="text-right">${row.futuPrice.toFixed(2)}</td>
+          <td class="text-right">${row.phillipPrice.toFixed(2)}</td>
+          <td class="text-right ${priceDiffClass}" style="border-right: 1px solid var(--border-color);">${priceDiff}</td>
+          <td class="text-center no-capture" style="color: #ccc;">
+            <span class="action-icon" onclick="deleteCurrentRecord(${index})">🗑️</span>
+          </td>
+        </tr>
       `;
-      tbody.appendChild(tr);
     });
   }
 
   function renderHistoryTable() {
     const tbody = document.getElementById('historyTableBody');
     tbody.innerHTML = '';
-    
     historyRecords.forEach(row => {
       const spread = (row.futuPrice - row.phillipPrice).toFixed(2);
       const diffTurnover = (row.futuTurnover - row.phillipTurnover).toFixed(2);
-      
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td>${row.date}</td>
-        <td>${row.code}</td>
-        <td>${row.futuPrice.toFixed(2)}</td>
-        <td>${row.phillipPrice.toFixed(2)}</td>
-        <td class="${spread >= 0 ? 'diff-green' : 'diff-red'}">${spread}</td>
-        <td>${row.futuTurnover.toFixed(2)}</td>
-        <td>${row.phillipTurnover.toFixed(2)}</td>
-        <td class="${diffTurnover >= 0 ? 'diff-green' : 'diff-red'}">${diffTurnover}</td>
+      tbody.innerHTML += `
+        <tr>
+          <td>${row.date}</td>
+          <td>${row.code}</td>
+          <td>${row.futuPrice.toFixed(2)}</td>
+          <td>${row.phillipPrice.toFixed(2)}</td>
+          <td class="${spread >= 0 ? 'diff-green' : 'diff-red'}">${spread}</td>
+          <td>${row.futuTurnover.toFixed(2)}</td>
+          <td>${row.phillipTurnover.toFixed(2)}</td>
+          <td class="${diffTurnover >= 0 ? 'diff-green' : 'diff-red'}">${diffTurnover}</td>
+        </tr>
       `;
-      tbody.appendChild(tr);
     });
   }
 
-  // ==========================================
-  // 3. 圖表渲染邏輯 (Chart.js)
-  // ==========================================
   const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
+    devicePixelRatio: window.devicePixelRatio || 2, // 默認使用高分屏比例
     plugins: {
       legend: { display: true, position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
       tooltip: { mode: 'index', intersect: false }
@@ -508,77 +459,106 @@
   function renderCharts() {
     const labels = currentRecords.map(r => r.time);
     
-    // 1. 現價對比圖
     if (charts.price) charts.price.destroy();
     charts.price = new Chart(document.getElementById('priceChart'), {
       type: 'line',
-      data: {
-        labels,
-        datasets: [
+      data: { labels, datasets: [
           { label: 'Futu', data: currentRecords.map(r => r.futuPrice), borderColor: '#f97316', backgroundColor: '#f97316', tension: 0.1 },
           { label: 'Phillip', data: currentRecords.map(r => r.phillipPrice), borderColor: '#3b82f6', backgroundColor: '#3b82f6', tension: 0.1 }
-        ]
-      },
+      ]},
       options: chartOptions
     });
 
-    // 2. 成交額對比圖
     if (charts.turnover) charts.turnover.destroy();
     charts.turnover = new Chart(document.getElementById('turnoverChart'), {
       type: 'line',
-      data: {
-        labels,
-        datasets: [
+      data: { labels, datasets: [
           { label: 'Futu', data: currentRecords.map(r => r.futuTurnover), borderColor: '#f97316', backgroundColor: '#f97316', tension: 0.1 },
           { label: 'Phillip', data: currentRecords.map(r => r.phillipTurnover), borderColor: '#3b82f6', backgroundColor: '#3b82f6', tension: 0.1 }
-        ]
-      },
+      ]},
       options: chartOptions
     });
 
-    // 3. 過往報價價差柱狀圖
     if (charts.pastBar) charts.pastBar.destroy();
     charts.pastBar = new Chart(document.getElementById('pastSpreadBarChart'), {
       type: 'bar',
-      data: {
-        labels: ['11-23'],
-        datasets: [{
-          label: '價差',
-          data: [2.03],
-          backgroundColor: '#157a59',
-          barThickness: 20
-        }]
-      },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } } }
+      data: { labels: ['11-23'], datasets: [{ label: '價差', data: [2.03], backgroundColor: '#157a59', barThickness: 20 }] },
+      options: { ...chartOptions, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } } }
     });
 
-    // 4. 當日價差走勢圖
     if (charts.pastLine) charts.pastLine.destroy();
     charts.pastLine = new Chart(document.getElementById('pastSpreadLineChart'), {
       type: 'line',
-      data: {
-        labels,
-        datasets: [{
-          label: '價差',
-          data: currentRecords.map(r => (r.futuPrice - r.phillipPrice).toFixed(2)),
-          borderColor: '#111827',
-          backgroundColor: '#111827',
-          tension: 0,
-          pointRadius: 3
-        }]
-      },
+      data: { labels, datasets: [{ label: '價差', data: currentRecords.map(r => (r.futuPrice - r.phillipPrice).toFixed(2)), borderColor: '#111827', backgroundColor: '#111827', tension: 0, pointRadius: 3 }] },
       options: { ...chartOptions, plugins: { legend: { display: false } } }
     });
   }
 
-  // ==========================================
-  // 4. 完善的功能：導出 Excel, CSV, PNG (導出當前明細)
-  // ==========================================
-  
+  // === 核心升級：超高清晰度截圖 ===
+  window.takeScreenshot = async function(elementId, filename) {
+    const element = document.getElementById(elementId);
+    if (!element) return;
+    
+    // 1. 隱藏不需要截圖的元素
+    const elementsToHide = element.querySelectorAll('.no-capture');
+    elementsToHide.forEach(el => {
+      el.dataset.originalDisplay = el.style.display;
+      el.style.display = 'none';
+    });
+
+    document.body.style.cursor = 'wait';
+
+    try {
+      // 2. 強制將所有圖表以超高清 (DPR=4) 重新渲染一次
+      const chartInstances = Object.values(charts).filter(c => c !== null);
+      chartInstances.forEach(chart => {
+        chart.$originalDPR = chart.options.devicePixelRatio;
+        chart.options.devicePixelRatio = 4; // 4倍像素密度
+        chart.update('none'); // 'none' 取消動畫，立即重繪
+      });
+
+      // 等待 100ms 確保 Canvas 完全重繪完畢
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      // 3. 執行 html2canvas 截圖，scale 設為 4 倍
+      const canvas = await html2canvas(element, { 
+        scale: 4, 
+        useCORS: true,
+        backgroundColor: '#f7f9fa',
+        logging: false
+      });
+
+      // 4. 下載圖片
+      const link = document.createElement('a');
+      link.download = `${filename}_${new Date().getTime()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+
+    } catch (err) {
+      console.error('截圖失敗', err);
+      alert('截圖失敗，可能是設備內存不足，請嘗試縮小範圍或重試。');
+    } finally {
+      // 5. 恢復隱藏元素
+      elementsToHide.forEach(el => {
+        el.style.display = el.dataset.originalDisplay || '';
+      });
+
+      // 6. 恢復圖表原本的像素密度
+      const chartInstances = Object.values(charts).filter(c => c !== null);
+      chartInstances.forEach(chart => {
+        if (chart.$originalDPR !== undefined) {
+          chart.options.devicePixelRatio = chart.$originalDPR;
+          chart.update('none');
+        }
+      });
+
+      document.body.style.cursor = 'default';
+    }
+  };
+
   window.exportExcel = function() {
     if (currentRecords.length === 0) return alert("當前沒有明細數據可以導出");
     const exportDate = document.getElementById('recordDate').value || new Date().toISOString().split('T')[0];
-
     const exportData = currentRecords.map(r => ({
       "日期時間": `${exportDate} ${r.time}`,
       "代號": "9941.HK", 
@@ -589,7 +569,6 @@
       "輝立成交(M)": r.phillipTurnover,
       "成交差(M)": (r.futuTurnover - r.phillipTurnover).toFixed(2)
     }));
-
     const ws = XLSX.utils.json_to_sheet(exportData);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "暗盤明細");
@@ -600,18 +579,11 @@
     if (currentRecords.length === 0) return alert("當前沒有明細數據可以導出");
     const exportDate = document.getElementById('recordDate').value || new Date().toISOString().split('T')[0];
     const header = ["日期時間", "代號", "富途價格", "輝立價格", "價差", "富途成交(M)", "輝立成交(M)", "成交差(M)"];
-    
     const rows = currentRecords.map(r => [
-      `${exportDate} ${r.time}`, 
-      "9941.HK", 
-      r.futuPrice, 
-      r.phillipPrice, 
-      (r.futuPrice - r.phillipPrice).toFixed(2), 
-      r.futuTurnover, 
-      r.phillipTurnover, 
+      `${exportDate} ${r.time}`, "9941.HK", r.futuPrice, r.phillipPrice, 
+      (r.futuPrice - r.phillipPrice).toFixed(2), r.futuTurnover, r.phillipTurnover, 
       (r.futuTurnover - r.phillipTurnover).toFixed(2)
     ]);
-    
     let csvContent = "\uFEFF" + header.join(",") + "\n" + rows.map(e => e.join(",")).join("\n");
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement("a");
@@ -620,51 +592,6 @@
     link.click();
   };
 
-  // 一鍵截圖 (PNG) - 支援隱藏按鈕及提升清晰度
-  window.takeScreenshot = function(elementId, filename) {
-    const element = document.getElementById(elementId);
-    if (!element) return;
-    
-    // 尋找該區域內所有標記為 no-capture 的元素並隱藏
-    const elementsToHide = element.querySelectorAll('.no-capture');
-    elementsToHide.forEach(el => {
-      el.dataset.originalDisplay = el.style.display; // 保存原本的 display 狀態
-      el.style.display = 'none';
-    });
-    
-    document.body.style.cursor = 'wait';
-    
-    html2canvas(element, { 
-      scale: 3, // 提升截圖清晰度至 3 倍
-      useCORS: true,
-      backgroundColor: '#f7f9fa'
-    }).then(canvas => {
-      // 截圖完成後恢復顯示
-      elementsToHide.forEach(el => {
-        el.style.display = el.dataset.originalDisplay || '';
-      });
-      
-      const link = document.createElement('a');
-      link.download = `${filename}_${new Date().getTime()}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-      document.body.style.cursor = 'default';
-    }).catch(err => {
-      // 出錯時也要恢復顯示
-      elementsToHide.forEach(el => {
-        el.style.display = el.dataset.originalDisplay || '';
-      });
-      
-      console.error('截圖失敗', err);
-      alert('截圖失敗，請重試');
-      document.body.style.cursor = 'default';
-    });
-  };
-
-  // ==========================================
-  // 5. 其他交互功能
-  // ==========================================
-  
   window.deleteCurrentRecord = function(index) {
     currentRecords.splice(index, 1);
     renderCurrentTable();
@@ -701,18 +628,16 @@
   window.addManualRecord = function() {
     const input = document.getElementById('manualInput').value;
     if (!input) return;
-    
     const parts = input.split(',');
     if (parts.length === 2) {
       const timeNow = new Date().toLocaleTimeString('zh-HK', { hour12: false, hour: '2-digit', minute:'2-digit' });
-      const newRecord = {
+      currentRecords.push({
         time: timeNow,
         futuTurnover: parseFloat(parts[1]) * 0.8,
         phillipTurnover: parseFloat(parts[1]) * 0.9,
         futuPrice: parseFloat(parts[1]),
         phillipPrice: parseFloat(parts[1]) - 0.5
-      };
-      currentRecords.push(newRecord);
+      });
       currentRecords.sort((a, b) => a.time.localeCompare(b.time));
       renderCurrentTable();
       renderCharts();
@@ -722,9 +647,6 @@
     }
   };
 
-  // ==========================================
-  // 6. 開始記錄
-  // ==========================================
   document.getElementById('startRecordBtn').addEventListener('click', function() {
     if (refreshInterval) {
       clearInterval(refreshInterval);
@@ -734,53 +656,32 @@
       alert("已停止自動記錄。");
       return;
     }
-
     this.innerText = '正在記錄...';
     this.classList.add('btn-recording');
     loadRealData(); 
-    
-    refreshInterval = setInterval(() => {
-      console.log("自動拉取最新數據...");
-      loadRealData(true);
-    }, 30000);
+    refreshInterval = setInterval(() => { loadRealData(true); }, 30000);
   });
 
-  // ==========================================
-  // 7. 初始化與加載數據
-  // ==========================================
   async function loadRealData(isBackground = false) {
     try {
       const res = await fetch('./data.json?t=' + Date.now());
       if (!res.ok) throw new Error('無 data.json');
       const data = await res.json();
-      
       if (data && data.length > 0) {
         historyRecords = data.map(r => ({
-          date: r.date,
-          code: r.code,
-          futuPrice: r.futu_price,
-          phillipPrice: r.phillip_price,
-          futuTurnover: r.futu_turnover,
-          phillipTurnover: r.phillip_turnover
+          date: r.date, code: r.code, futuPrice: r.futu_price, phillipPrice: r.phillip_price,
+          futuTurnover: r.futu_turnover, phillipTurnover: r.phillip_turnover
         }));
-        
         const today = new Date().toISOString().split('T')[0];
         const todayData = data.filter(r => r.date === today);
-        
         if (todayData.length > 0) {
           currentRecords = todayData.map((r, i) => ({
-            time: r.time || `記錄${i+1}`, 
-            futuTurnover: r.futu_turnover,
-            phillipTurnover: r.phillip_turnover,
-            futuPrice: r.futu_price,
-            phillipPrice: r.phillip_price
+            time: r.time || `記錄${i+1}`, futuTurnover: r.futu_turnover, phillipTurnover: r.phillip_turnover,
+            futuPrice: r.futu_price, phillipPrice: r.phillip_price
           }));
         }
       }
-    } catch (e) {
-      console.log('使用模擬數據，因為:', e.message);
-    }
-    
+    } catch (e) {}
     renderCurrentTable();
     renderHistoryTable();
     renderCharts();
@@ -791,14 +692,8 @@
     loadRealData();
   });
 
-  // ==========================================
-  // 8. 彈窗設定邏輯
-  // ==========================================
   const modal = document.getElementById('settingsModal');
-  document.getElementById('openSettingsBtn').addEventListener('click', () => {
-    toggleModal(true);
-    updateTimePreview();
-  });
+  document.getElementById('openSettingsBtn').addEventListener('click', () => { toggleModal(true); updateTimePreview(); });
 
   function toggleModal(show) {
     if (show) modal.classList.add('active');
@@ -810,9 +705,7 @@
   const intInp = document.getElementById('intervalMins');
   const toggle = document.getElementById('followMarketToggle');
 
-  [startInp, endInp, intInp, toggle].forEach(el => {
-    el.addEventListener('input', updateTimePreview);
-  });
+  [startInp, endInp, intInp, toggle].forEach(el => { el.addEventListener('input', updateTimePreview); });
 
   function updateTimePreview() {
     const previewEl = document.getElementById('timePreview');
@@ -820,17 +713,13 @@
       previewEl.innerText = "未開啟跟隨時段，將不自動記錄。";
       return;
     }
-    const start = startInp.value;
-    const end = endInp.value;
-    const interval = parseInt(intInp.value, 10);
+    const start = startInp.value, end = endInp.value, interval = parseInt(intInp.value, 10);
     if (!start || !end || isNaN(interval) || interval <= 0) {
       previewEl.innerText = "請輸入有效的時間與間隔。";
       return;
     }
-    const [sh, sm] = start.split(':').map(Number);
-    const [eh, em] = end.split(':').map(Number);
-    let startMins = sh * 60 + sm;
-    let endMins = eh * 60 + em;
+    const [sh, sm] = start.split(':').map(Number), [eh, em] = end.split(':').map(Number);
+    let startMins = sh * 60 + sm, endMins = eh * 60 + em;
 
     if (startMins >= endMins) {
       previewEl.innerText = "結束時間必須大於開始時間。";
@@ -838,9 +727,7 @@
     }
     let times = [];
     for (let m = startMins; m <= endMins; m += interval) {
-      const h = Math.floor(m / 60);
-      const min = m % 60;
-      times.push(`${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`);
+      times.push(`${String(Math.floor(m/60)).padStart(2, '0')}:${String(m%60).padStart(2, '0')}`);
     }
     if (times[times.length - 1] !== end) times.push(end);
     previewEl.innerText = times.join(' · ');
@@ -850,7 +737,6 @@
     alert('設定已儲存！\n自動記錄時間表：\n' + document.getElementById('timePreview').innerText);
     toggleModal(false);
   }
-
 </script>
 </body>
 </html>
