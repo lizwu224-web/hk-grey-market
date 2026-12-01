@@ -412,7 +412,7 @@
   ];
 
   let charts = { price: null, turnover: null, pastBar: null, pastLine: null };
-  let refreshInterval = null; // 用於自動更新的定時器
+  let refreshInterval = null;
 
   // ==========================================
   // 2. 表格渲染邏輯
@@ -552,43 +552,57 @@
   }
 
   // ==========================================
-  // 4. 完善的功能：導出 Excel, CSV, PNG
+  // 4. 完善的功能：導出 Excel, CSV, PNG (導出當前明細)
   // ==========================================
   
-  // 匯出 Excel (全量歷史數據)
+  // 匯出 Excel (導出當前表格的所有時間段明細)
   window.exportExcel = function() {
-    if (historyRecords.length === 0) return alert("沒有數據可以導出");
-    const exportData = historyRecords.map(r => ({
-      "日期": r.date,
-      "代號": r.code,
+    if (currentRecords.length === 0) return alert("當前沒有明細數據可以導出");
+    
+    // 獲取頂部選擇的日期
+    const exportDate = document.getElementById('recordDate').value || new Date().toISOString().split('T')[0];
+
+    // 將當前表格的每一行映射為導出對象
+    const exportData = currentRecords.map(r => ({
+      "日期時間": `${exportDate} ${r.time}`,
+      "代號": "9941.HK", 
       "富途價格": r.futuPrice,
       "輝立價格": r.phillipPrice,
       "價差": (r.futuPrice - r.phillipPrice).toFixed(2),
-      "富途成交": r.futuTurnover,
-      "輝立成交": r.phillipTurnover,
-      "成交差": (r.futuTurnover - r.phillipTurnover).toFixed(2)
+      "富途成交(M)": r.futuTurnover,
+      "輝立成交(M)": r.phillipTurnover,
+      "成交差(M)": (r.futuTurnover - r.phillipTurnover).toFixed(2)
     }));
+
     const ws = XLSX.utils.json_to_sheet(exportData);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "暗盤記錄");
-    XLSX.writeFile(wb, `暗盤記錄_${new Date().toISOString().split('T')[0]}.xlsx`);
+    XLSX.utils.book_append_sheet(wb, ws, "暗盤明細");
+    XLSX.writeFile(wb, `暗盤明細_${exportDate}.xlsx`);
   };
 
-  // 匯出 CSV
+  // 匯出 CSV (導出當前表格的所有時間段明細)
   window.exportCSV = function() {
-    if (historyRecords.length === 0) return alert("沒有數據可以導出");
-    const header = ["日期", "代號", "富途價格", "輝立價格", "價差", "富途成交", "輝立成交", "成交差"];
-    const rows = historyRecords.map(r => [
-      r.date, r.code, r.futuPrice, r.phillipPrice, 
+    if (currentRecords.length === 0) return alert("當前沒有明細數據可以導出");
+    
+    const exportDate = document.getElementById('recordDate').value || new Date().toISOString().split('T')[0];
+    const header = ["日期時間", "代號", "富途價格", "輝立價格", "價差", "富途成交(M)", "輝立成交(M)", "成交差(M)"];
+    
+    const rows = currentRecords.map(r => [
+      `${exportDate} ${r.time}`, 
+      "9941.HK", 
+      r.futuPrice, 
+      r.phillipPrice, 
       (r.futuPrice - r.phillipPrice).toFixed(2), 
-      r.futuTurnover, r.phillipTurnover, 
+      r.futuTurnover, 
+      r.phillipTurnover, 
       (r.futuTurnover - r.phillipTurnover).toFixed(2)
     ]);
+    
     let csvContent = "\uFEFF" + header.join(",") + "\n" + rows.map(e => e.join(",")).join("\n");
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = `暗盤記錄_${new Date().toISOString().split('T')[0]}.csv`;
+    link.download = `暗盤明細_${exportDate}.csv`;
     link.click();
   };
 
@@ -597,11 +611,10 @@
     const element = document.getElementById(elementId);
     if (!element) return;
     
-    // 改變鼠標樣式提示正在截圖
     document.body.style.cursor = 'wait';
     
     html2canvas(element, { 
-      scale: 2, // 提高解析度
+      scale: 2,
       useCORS: true,
       backgroundColor: '#f7f9fa'
     }).then(canvas => {
@@ -628,7 +641,6 @@
   };
 
   window.filterByLast30Mins = function() {
-    // 簡單過濾最後兩筆數據
     if(currentRecords.length > 2) {
       currentRecords = currentRecords.slice(-2);
       renderCurrentTable();
@@ -684,7 +696,6 @@
   // ==========================================
   document.getElementById('startRecordBtn').addEventListener('click', function() {
     if (refreshInterval) {
-      // 如果已經在記錄中，點擊則停止
       clearInterval(refreshInterval);
       refreshInterval = null;
       this.innerText = '開始記錄';
@@ -693,15 +704,13 @@
       return;
     }
 
-    // 開始記錄
     this.innerText = '正在記錄...';
     this.classList.add('btn-recording');
-    loadRealData(); // 立即執行一次
+    loadRealData(); 
     
-    // 每 30 秒自動向 data.json 拉取一次數據
     refreshInterval = setInterval(() => {
       console.log("自動拉取最新數據...");
-      loadRealData(true); // 傳入 true 表示背景靜默更新
+      loadRealData(true);
     }, 30000);
   });
 
@@ -710,7 +719,6 @@
   // ==========================================
   async function loadRealData(isBackground = false) {
     try {
-      // 加入時間戳避免瀏覽器緩存
       const res = await fetch('./data.json?t=' + Date.now());
       if (!res.ok) throw new Error('無 data.json');
       const data = await res.json();
@@ -730,7 +738,7 @@
         
         if (todayData.length > 0) {
           currentRecords = todayData.map((r, i) => ({
-            time: r.time || `記錄${i+1}`, // 如果你的爬蟲有紀錄時間就用，否則用序號
+            time: r.time || `記錄${i+1}`, 
             futuTurnover: r.futu_turnover,
             phillipTurnover: r.phillip_turnover,
             futuPrice: r.futu_price,
@@ -742,7 +750,6 @@
       console.log('使用模擬數據，因為:', e.message);
     }
     
-    // 渲染
     renderCurrentTable();
     renderHistoryTable();
     renderCharts();
