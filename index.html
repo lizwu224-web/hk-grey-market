@@ -1,15 +1,14 @@
 <!DOCTYPE html>
-<html lang="zh-HK">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>暗盤記錄</title>
+  <title>Grey Market Record</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      --primary-green: #157a59;
       --bg-color: #f7f9fa;
       --card-bg: #ffffff;
       --text-main: #111827;
@@ -18,22 +17,21 @@
       --btn-black: #111827;
       --diff-up: #e11d48;
       --diff-down: #157a59;
-      --red-recording: #e11d48;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       background-color: var(--bg-color);
       color: var(--text-main);
-      padding: 20px;
+      padding: 24px;
       font-size: 14px;
     }
-    .container { max-width: 1100px; margin: 0 auto; }
+    .container { max-width: 1000px; margin: 0 auto; }
     .header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 20px;
       flex-wrap: wrap;
       gap: 12px;
     }
@@ -46,7 +44,6 @@
       font-size: 14px;
       outline: none;
     }
-    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn {
       padding: 8px 16px;
       border: none;
@@ -54,70 +51,41 @@
       font-size: 14px;
       cursor: pointer;
       font-weight: 500;
-      transition: all 0.2s;
     }
     .btn-black { background-color: var(--btn-black); color: #fff; }
     .btn-outline { background-color: #fff; border: 1px solid var(--border-color); color: var(--text-main); }
-    .btn-sm { padding: 4px 10px; font-size: 12px; }
-    .btn-recording {
-      background-color: var(--red-recording) !important;
-      color: #fff !important;
-      animation: pulse 1.5s infinite;
-    }
-    @keyframes pulse {
-      0% { opacity: 1; }
-      50% { opacity: 0.7; }
-      100% { opacity: 1; }
-    }
-    .status-badge {
-      font-size: 13px;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      justify-content: flex-end;
-      margin-bottom: 10px;
-    }
-    .alert {
-      background-color: #e8f5e9;
-      color: var(--primary-green);
-      padding: 10px 16px;
-      border-radius: 6px;
-      font-size: 13px;
-      margin-bottom: 20px;
-    }
+    .btn-sm { padding: 5px 12px; font-size: 13px; }
+
     .card {
       background: var(--card-bg);
       border-radius: 12px;
       border: 1px solid var(--border-color);
-      padding: 24px;
-      margin-bottom: 24px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      padding: 28px 32px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
     }
 
-    /* 股票代碼置中 */
     .stock-title {
       text-align: center;
-      font-size: 26px;
+      font-size: 28px;
       font-weight: 700;
-      margin-bottom: 20px;
-      letter-spacing: 1px;
+      margin-bottom: 24px;
+      letter-spacing: 0.5px;
     }
 
-    .card-actions {
+    .toolbar {
       display: flex;
       justify-content: flex-end;
       gap: 8px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 24px;
+      margin-bottom: 28px;
     }
     th, td {
-      padding: 10px 8px;
+      padding: 11px 8px;
       text-align: center;
       border-bottom: 1px solid var(--border-color);
     }
@@ -129,7 +97,6 @@
     }
     td[contenteditable="true"] {
       cursor: text;
-      min-width: 60px;
     }
     td[contenteditable="true"]:hover {
       background: #f0fdf4;
@@ -140,34 +107,30 @@
     .charts-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 24px;
+      gap: 28px;
     }
     .chart-box {
       background: #fafafa;
-      border-radius: 8px;
-      padding: 14px;
+      border-radius: 10px;
+      padding: 16px;
       border: 1px solid var(--border-color);
     }
     .chart-title {
       font-size: 14px;
       font-weight: 600;
-      margin-bottom: 8px;
       text-align: center;
+      margin-bottom: 10px;
     }
     .chart-container {
       position: relative;
-      height: 260px;
+      height: 280px;
     }
     .empty-msg {
       text-align: center;
       color: var(--text-muted);
-      padding: 40px 0;
+      padding: 48px 0;
     }
-    .section-title {
-      font-size: 18px;
-      font-weight: 700;
-      margin: 30px 0 12px;
-    }
+
     @media (max-width: 768px) {
       .charts-row { grid-template-columns: 1fr; }
     }
@@ -175,50 +138,36 @@
 </head>
 <body>
 <div class="container">
-  <!-- 上方操作區（截圖時不會被截到） -->
+  <!-- Top controls (not captured in PNG) -->
   <div class="header">
-    <h1>暗盤記錄</h1>
+    <h1>Grey Market Record</h1>
     <div class="header-controls">
       <input type="date" id="recordDate">
-      <div class="btn-group">
-        <button class="btn btn-black" id="startRecordBtn">開始記錄</button>
-        <button class="btn btn-black" id="openSettingsBtn">指定時段</button>
-        <button class="btn btn-outline" onclick="exportExcel()">匯出 Excel</button>
-        <button class="btn btn-outline" onclick="takeScreenshot()">PNG</button>
-        <input type="text" id="stockCodeInput" value="3275.HK" style="width: 100px;" onchange="handleStockCodeChange(this.value)">
-      </div>
+      <button class="btn btn-black" id="startRecordBtn">Start Recording</button>
+      <button class="btn btn-outline" onclick="exportExcel()">Export Excel</button>
+      <button class="btn btn-outline" onclick="takeScreenshot()">PNG</button>
+      <input type="text" id="stockCodeInput" value="3275.HK" style="width: 110px;" onchange="handleStockCodeChange(this.value)">
     </div>
   </div>
 
-  <div class="status-badge">
-    <span id="statusText">準備就緒</span>
-    <button class="btn btn-outline btn-sm" onclick="document.getElementById('statusText').innerText='已關閉'">關閉</button>
-  </div>
-
-  <div class="alert">
-    💡 提示：直接雙擊表格中的「時間」或「數字」，即可原地修改，圖表會自動更新。
-  </div>
-
-  <!-- ==================== 只截這個區域 ==================== -->
+  <!-- ===== Capture Area (PNG only captures this) ===== -->
   <div class="card" id="captureArea">
-    <!-- 股票代碼置中 -->
     <div class="stock-title" id="cardTitle">3275.HK</div>
 
-    <div class="card-actions">
-      <button class="btn btn-outline btn-sm" onclick="addEmptyRow()">加一列</button>
+    <div class="toolbar">
+      <button class="btn btn-outline btn-sm" onclick="addEmptyRow()">Add Row</button>
       <button class="btn btn-outline btn-sm" onclick="exportExcel()">Excel</button>
       <button class="btn btn-outline btn-sm" onclick="exportCSV()">CSV</button>
       <button class="btn btn-outline btn-sm" onclick="takeScreenshot()">PNG</button>
-      <button class="btn btn-outline btn-sm" onclick="clearCurrentData()">清除</button>
+      <button class="btn btn-outline btn-sm" onclick="clearCurrentData()">Clear</button>
     </div>
 
-    <table id="dataTable">
+    <table>
       <thead>
         <tr>
           <th rowspan="2">Time</th>
           <th colspan="3">Turnover (M)</th>
           <th colspan="3">Price (HKD)</th>
-          <th rowspan="2">操作</th>
         </tr>
         <tr>
           <th>Futu</th>
@@ -230,11 +179,10 @@
         </tr>
       </thead>
       <tbody id="tableBody">
-        <tr><td colspan="8" class="empty-msg">暫無數據，請點擊「加一列」或等待爬蟲</td></tr>
+        <tr><td colspan="7" class="empty-msg">No data yet. Click "Add Row" or wait for auto update.</td></tr>
       </tbody>
     </table>
 
-    <!-- 左邊 Price，右邊 Turnover -->
     <div class="charts-row">
       <div class="chart-box">
         <div class="chart-title">Price (HKD)</div>
@@ -250,14 +198,7 @@
       </div>
     </div>
   </div>
-  <!-- ==================== 截圖區域結束 ==================== -->
-
-  <div class="section-title">過往對比</div>
-  <div class="card">
-    <p style="color:var(--text-muted); font-size:13px;">
-      每次報價都會留下。這裡用每個暗盤日的最後一筆，比較富途和輝立的價差、成交額差。
-    </p>
-  </div>
+  <!-- ===== End Capture Area ===== -->
 </div>
 
 <script>
@@ -301,7 +242,7 @@
   function renderCurrentTable() {
     const tbody = document.getElementById('tableBody');
     if (currentRecords.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="8" class="empty-msg">暫無數據，請點擊「加一列」或等待爬蟲</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">No data yet. Click "Add Row" or wait for auto update.</td></tr>`;
       return;
     }
 
@@ -320,7 +261,6 @@
           <td contenteditable="true" onblur="updateRecord(${idx}, 'futuPrice', this.innerText)">${Number(r.futuPrice).toFixed(2)}</td>
           <td contenteditable="true" onblur="updateRecord(${idx}, 'phillipPrice', this.innerText)">${Number(r.phillipPrice).toFixed(2)}</td>
           <td class="${pClass}">${pDiff}</td>
-          <td><button class="btn btn-outline btn-sm" onclick="deleteCurrentRecord(${idx})">刪</button></td>
         </tr>
       `;
     }).join('');
@@ -349,27 +289,25 @@
       scales: { y: { beginAtZero: false } }
     };
 
-    // 左邊 Price
     charts.price = new Chart(document.getElementById('priceChart'), {
       type: 'line',
       data: {
         labels,
         datasets: [
-          { label: 'Futu', data: currentRecords.map(r => r.futuPrice), borderColor: '#f97316', tension: 0.2, fill: false },
-          { label: 'Phillip', data: currentRecords.map(r => r.phillipPrice), borderColor: '#3b82f6', tension: 0.2, fill: false }
+          { label: 'Futu', data: currentRecords.map(r => r.futuPrice), borderColor: '#f97316', tension: 0.25, fill: false },
+          { label: 'Phillip', data: currentRecords.map(r => r.phillipPrice), borderColor: '#3b82f6', tension: 0.25, fill: false }
         ]
       },
       options: commonOptions
     });
 
-    // 右邊 Turnover
     charts.turnover = new Chart(document.getElementById('turnoverChart'), {
       type: 'line',
       data: {
         labels,
         datasets: [
-          { label: 'Futu', data: currentRecords.map(r => r.futuTurnover), borderColor: '#f97316', tension: 0.2, fill: false },
-          { label: 'Phillip', data: currentRecords.map(r => r.phillipTurnover), borderColor: '#3b82f6', tension: 0.2, fill: false }
+          { label: 'Futu', data: currentRecords.map(r => r.futuTurnover), borderColor: '#f97316', tension: 0.25, fill: false },
+          { label: 'Phillip', data: currentRecords.map(r => r.phillipTurnover), borderColor: '#3b82f6', tension: 0.25, fill: false }
         ]
       },
       options: {
@@ -382,24 +320,16 @@
   async function loadRealData() {
     try {
       const res = await fetch('./data.json?t=' + Date.now());
-      if (!res.ok) throw new Error('無法載入 data.json');
+      if (!res.ok) throw new Error('Failed to load data.json');
       rawDataFromJson = await res.json();
       filterAndRenderData();
-      document.getElementById('statusText').innerText = new Date().toLocaleTimeString('zh-HK') + ' · 已更新';
     } catch (e) {
       console.warn(e);
-      document.getElementById('statusText').innerText = '載入失敗';
     }
   }
 
-  function deleteCurrentRecord(idx) {
-    currentRecords.splice(idx, 1);
-    renderCurrentTable();
-    renderCharts();
-  }
-
   function clearCurrentData() {
-    if (confirm('確定要清除目前所有資料嗎？')) {
+    if (confirm('Clear all current data?')) {
       currentRecords = [];
       renderCurrentTable();
       renderCharts();
@@ -407,7 +337,7 @@
   }
 
   function addEmptyRow() {
-    const now = new Date().toLocaleTimeString('zh-HK', { hour12: false, hour: '2-digit', minute: '2-digit' });
+    const now = new Date().toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit' });
     currentRecords.push({
       time: now,
       futuTurnover: 0,
@@ -419,7 +349,6 @@
     renderCharts();
   }
 
-  // PNG 只截中間區域（表格 + 圖表）
   async function takeScreenshot() {
     const element = document.getElementById('captureArea');
     try {
@@ -430,11 +359,11 @@
         logging: false
       });
       const link = document.createElement('a');
-      link.download = `暗盤記錄_${activeStockCode}_${document.getElementById('recordDate').value}.png`;
+      link.download = `GreyMarket_${activeStockCode}_${document.getElementById('recordDate').value}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
     } catch (err) {
-      alert('截圖失敗：' + err.message);
+      alert('Screenshot failed: ' + err.message);
     }
   }
 
@@ -450,8 +379,8 @@
     }));
     const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, '暗盤記錄');
-    XLSX.writeFile(wb, `暗盤_${activeStockCode}_${document.getElementById('recordDate').value}.xlsx`);
+    XLSX.utils.book_append_sheet(wb, ws, 'Grey Market');
+    XLSX.writeFile(wb, `GreyMarket_${activeStockCode}_${document.getElementById('recordDate').value}.xlsx`);
   }
 
   function exportCSV() {
@@ -462,7 +391,7 @@
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `暗盤_${activeStockCode}.csv`;
+    link.download = `GreyMarket_${activeStockCode}.csv`;
     link.click();
   }
 
@@ -470,23 +399,15 @@
     if (refreshInterval) {
       clearInterval(refreshInterval);
       refreshInterval = null;
-      this.innerText = '開始記錄';
-      this.classList.remove('btn-recording');
+      this.innerText = 'Start Recording';
       return;
     }
-    this.innerText = '正在記錄...';
-    this.classList.add('btn-recording');
+    this.innerText = 'Recording...';
     loadRealData();
     refreshInterval = setInterval(loadRealData, 30000);
   });
 
-  document.getElementById('openSettingsBtn').addEventListener('click', () => {
-    alert('指定時段功能可之後再擴充。目前使用 GitHub Actions 定時抓取。');
-  });
-
-  document.addEventListener('DOMContentLoaded', () => {
-    loadRealData();
-  });
+  document.addEventListener('DOMContentLoaded', loadRealData);
 </script>
 </body>
 </html>
