@@ -2,9 +2,8 @@ name: 暗盤數據自動抓取
 
 on:
   schedule:
-    # 香港時間 16:05 ~ 18:50（對應 UTC 08:05 ~ 10:50）
     - cron: '5,20,35,50 8-10 * * 1-5'
-  workflow_dispatch:   # 允許手動觸發
+  workflow_dispatch:
 
 jobs:
   scrape:
