@@ -33,7 +33,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
       flex-wrap: wrap;
       gap: 12px;
     }
@@ -90,22 +90,31 @@
       background: var(--card-bg);
       border-radius: 12px;
       border: 1px solid var(--border-color);
-      padding: 20px;
+      padding: 24px;
       margin-bottom: 24px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.05);
     }
-    .card-header {
+
+    /* 股票代碼置中 */
+    .stock-title {
+      text-align: center;
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      letter-spacing: 1px;
+    }
+
+    .card-actions {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
       margin-bottom: 16px;
     }
-    .card-title { font-size: 22px; font-weight: 700; }
-    .card-actions { display: flex; gap: 8px; }
+
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 20px;
+      margin-bottom: 24px;
     }
     th, td {
       padding: 10px 8px;
@@ -127,16 +136,16 @@
     }
     .diff-up { color: var(--diff-up); font-weight: 600; }
     .diff-down { color: var(--diff-down); font-weight: 600; }
+
     .charts-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 24px;
-      margin-top: 10px;
     }
     .chart-box {
       background: #fafafa;
       border-radius: 8px;
-      padding: 12px;
+      padding: 14px;
       border: 1px solid var(--border-color);
     }
     .chart-title {
@@ -144,7 +153,6 @@
       font-weight: 600;
       margin-bottom: 8px;
       text-align: center;
-      color: var(--text-main);
     }
     .chart-container {
       position: relative;
@@ -160,17 +168,17 @@
       font-weight: 700;
       margin: 30px 0 12px;
     }
-    .no-capture { /* 截圖時會隱藏 */ }
     @media (max-width: 768px) {
       .charts-row { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-<div class="container" id="mainContainer">
+<div class="container">
+  <!-- 上方操作區（截圖時不會被截到） -->
   <div class="header">
     <h1>暗盤記錄</h1>
-    <div class="header-controls no-capture">
+    <div class="header-controls">
       <input type="date" id="recordDate">
       <div class="btn-group">
         <button class="btn btn-black" id="startRecordBtn">開始記錄</button>
@@ -182,25 +190,26 @@
     </div>
   </div>
 
-  <div class="status-badge no-capture">
+  <div class="status-badge">
     <span id="statusText">準備就緒</span>
     <button class="btn btn-outline btn-sm" onclick="document.getElementById('statusText').innerText='已關閉'">關閉</button>
   </div>
 
-  <div class="alert no-capture">
+  <div class="alert">
     💡 提示：直接雙擊表格中的「時間」或「數字」，即可原地修改，圖表會自動更新。
   </div>
 
-  <div class="card" id="currentCard">
-    <div class="card-header">
-      <div class="card-title" id="cardTitle">3275.HK</div>
-      <div class="card-actions no-capture">
-        <button class="btn btn-outline btn-sm" onclick="addEmptyRow()">加一列</button>
-        <button class="btn btn-outline btn-sm" onclick="exportExcel()">Excel</button>
-        <button class="btn btn-outline btn-sm" onclick="exportCSV()">CSV</button>
-        <button class="btn btn-outline btn-sm" onclick="takeScreenshot()">PNG</button>
-        <button class="btn btn-outline btn-sm" onclick="clearCurrentData()">清除</button>
-      </div>
+  <!-- ==================== 只截這個區域 ==================== -->
+  <div class="card" id="captureArea">
+    <!-- 股票代碼置中 -->
+    <div class="stock-title" id="cardTitle">3275.HK</div>
+
+    <div class="card-actions">
+      <button class="btn btn-outline btn-sm" onclick="addEmptyRow()">加一列</button>
+      <button class="btn btn-outline btn-sm" onclick="exportExcel()">Excel</button>
+      <button class="btn btn-outline btn-sm" onclick="exportCSV()">CSV</button>
+      <button class="btn btn-outline btn-sm" onclick="takeScreenshot()">PNG</button>
+      <button class="btn btn-outline btn-sm" onclick="clearCurrentData()">清除</button>
     </div>
 
     <table id="dataTable">
@@ -225,7 +234,7 @@
       </tbody>
     </table>
 
-    <!-- 圖表區域：左邊 Price，右邊 Turnover -->
+    <!-- 左邊 Price，右邊 Turnover -->
     <div class="charts-row">
       <div class="chart-box">
         <div class="chart-title">Price (HKD)</div>
@@ -241,15 +250,13 @@
       </div>
     </div>
   </div>
+  <!-- ==================== 截圖區域結束 ==================== -->
 
   <div class="section-title">過往對比</div>
   <div class="card">
-    <p style="color:var(--text-muted); margin-bottom:12px; font-size:13px;">
+    <p style="color:var(--text-muted); font-size:13px;">
       每次報價都會留下。這裡用每個暗盤日的最後一筆，比較富途和輝立的價差、成交額差。
     </p>
-    <div id="historySection">
-      <!-- 之後可擴充 -->
-    </div>
   </div>
 </div>
 
@@ -260,12 +267,11 @@
   let charts = { price: null, turnover: null };
   let refreshInterval = null;
 
-  // 初始化日期為今天
   document.getElementById('recordDate').value = new Date().toISOString().split('T')[0];
 
   function handleStockCodeChange(val) {
     let code = val.toUpperCase().replace('.HK', '').replace(/^0+/, '');
-    activeStockCode = code.padStart(4, '0') + '.HK';  // 統一格式
+    activeStockCode = code.padStart(4, '0') + '.HK';
     document.getElementById('cardTitle').innerText = activeStockCode;
     document.getElementById('stockCodeInput').value = activeStockCode;
     filterAndRenderData();
@@ -287,9 +293,7 @@
       phillipPrice: r.phillip_price || 0
     }));
 
-    // 按時間排序
     currentRecords.sort((a, b) => a.time.localeCompare(b.time));
-
     renderCurrentTable();
     renderCharts();
   }
@@ -335,77 +339,42 @@
   function renderCharts() {
     const labels = currentRecords.map(r => r.time);
 
-    // 銷毀舊圖表
     if (charts.price) charts.price.destroy();
     if (charts.turnover) charts.turnover.destroy();
 
     const commonOptions = {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: {
-        legend: { position: 'top' }
-      },
-      scales: {
-        y: { beginAtZero: false }
-      }
+      plugins: { legend: { position: 'top' } },
+      scales: { y: { beginAtZero: false } }
     };
 
-    // 左邊：Price 圖表
+    // 左邊 Price
     charts.price = new Chart(document.getElementById('priceChart'), {
       type: 'line',
       data: {
         labels,
         datasets: [
-          {
-            label: 'Futu',
-            data: currentRecords.map(r => r.futuPrice),
-            borderColor: '#f97316',
-            backgroundColor: 'rgba(249, 115, 22, 0.1)',
-            tension: 0.2,
-            fill: false
-          },
-          {
-            label: 'Phillip',
-            data: currentRecords.map(r => r.phillipPrice),
-            borderColor: '#3b82f6',
-            backgroundColor: 'rgba(59, 130, 246, 0.1)',
-            tension: 0.2,
-            fill: false
-          }
+          { label: 'Futu', data: currentRecords.map(r => r.futuPrice), borderColor: '#f97316', tension: 0.2, fill: false },
+          { label: 'Phillip', data: currentRecords.map(r => r.phillipPrice), borderColor: '#3b82f6', tension: 0.2, fill: false }
         ]
       },
       options: commonOptions
     });
 
-    // 右邊：Turnover 圖表
+    // 右邊 Turnover
     charts.turnover = new Chart(document.getElementById('turnoverChart'), {
       type: 'line',
       data: {
         labels,
         datasets: [
-          {
-            label: 'Futu',
-            data: currentRecords.map(r => r.futuTurnover),
-            borderColor: '#f97316',
-            backgroundColor: 'rgba(249, 115, 22, 0.1)',
-            tension: 0.2,
-            fill: false
-          },
-          {
-            label: 'Phillip',
-            data: currentRecords.map(r => r.phillipTurnover),
-            borderColor: '#3b82f6',
-            backgroundColor: 'rgba(59, 130, 246, 0.1)',
-            tension: 0.2,
-            fill: false
-          }
+          { label: 'Futu', data: currentRecords.map(r => r.futuTurnover), borderColor: '#f97316', tension: 0.2, fill: false },
+          { label: 'Phillip', data: currentRecords.map(r => r.phillipTurnover), borderColor: '#3b82f6', tension: 0.2, fill: false }
         ]
       },
       options: {
         ...commonOptions,
-        scales: {
-          y: { beginAtZero: true }
-        }
+        scales: { y: { beginAtZero: true } }
       }
     });
   }
@@ -450,17 +419,15 @@
     renderCharts();
   }
 
-  // PNG 截圖（保證可用）
+  // PNG 只截中間區域（表格 + 圖表）
   async function takeScreenshot() {
-    const element = document.getElementById('mainContainer');
-    const btns = document.querySelectorAll('.no-capture');
-    btns.forEach(el => el.style.visibility = 'hidden');
-
+    const element = document.getElementById('captureArea');
     try {
       const canvas = await html2canvas(element, {
         scale: 2,
         useCORS: true,
-        backgroundColor: '#f7f9fa'
+        backgroundColor: '#ffffff',
+        logging: false
       });
       const link = document.createElement('a');
       link.download = `暗盤記錄_${activeStockCode}_${document.getElementById('recordDate').value}.png`;
@@ -468,8 +435,6 @@
       link.click();
     } catch (err) {
       alert('截圖失敗：' + err.message);
-    } finally {
-      btns.forEach(el => el.style.visibility = 'visible');
     }
   }
 
@@ -501,7 +466,6 @@
     link.click();
   }
 
-  // 開始記錄按鈕
   document.getElementById('startRecordBtn').addEventListener('click', function() {
     if (refreshInterval) {
       clearInterval(refreshInterval);
@@ -517,10 +481,9 @@
   });
 
   document.getElementById('openSettingsBtn').addEventListener('click', () => {
-    alert('指定時段功能可在之後擴充。目前使用 GitHub Actions 定時抓取。');
+    alert('指定時段功能可之後再擴充。目前使用 GitHub Actions 定時抓取。');
   });
 
-  // 頁面載入時自動讀取 data.json
   document.addEventListener('DOMContentLoaded', () => {
     loadRealData();
   });
