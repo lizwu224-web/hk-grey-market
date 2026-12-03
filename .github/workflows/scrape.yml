@@ -2,10 +2,8 @@ name: 暗盤數據自動抓取
 
 on:
   schedule:
-    # 暗盤時段約 16:15–18:30（香港時間 UTC+8）
-    # 每 15 分鐘抓一次，避開整點
+    # 香港時間 16:05 ~ 18:50（對應 UTC 08:05 ~ 10:50）
     - cron: '5,20,35,50 8-10 * * 1-5'
-    # 對應 UTC 08:05–10:50 = 香港時間 16:05–18:50
   workflow_dispatch:   # 允許手動觸發
 
 jobs:
@@ -22,11 +20,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-
-      - name: 安裝依賴
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
 
       - name: 執行爬蟲
         run: python scrape_aastocks.py
