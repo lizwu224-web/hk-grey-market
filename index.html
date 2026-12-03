@@ -8,83 +8,183 @@
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
-    :root { --primary-green: #157a59; --bg-color: #f7f9fa; --card-bg: #ffffff; --text-main: #111827; --text-muted: #6b7280; --border-color: #e5e7eb; --btn-black: #111827; --btn-hover: #374151; --diff-up: #e11d48; --diff-down: #157a59; --red-recording: #e11d48; }
+    :root {
+      --primary-green: #157a59;
+      --bg-color: #f7f9fa;
+      --card-bg: #ffffff;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --border-color: #e5e7eb;
+      --btn-black: #111827;
+      --diff-up: #e11d48;
+      --diff-down: #157a59;
+      --red-recording: #e11d48;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background-color: var(--bg-color); color: var(--text-main); padding: 20px; font-size: 14px; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      padding: 20px;
+      font-size: 14px;
+    }
     .container { max-width: 1100px; margin: 0 auto; }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
     .header h1 { font-size: 20px; font-weight: 700; }
-    .header-controls { display: flex; gap: 12px; align-items: center; }
-    input[type="date"], input[type="text"] { padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 14px; outline: none; }
+    .header-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    input[type="date"], input[type="text"] {
+      padding: 8px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+    }
     .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn { padding: 8px 16px; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; font-weight: 500; }
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
     .btn-black { background-color: var(--btn-black); color: #fff; }
     .btn-outline { background-color: #fff; border: 1px solid var(--border-color); color: var(--text-main); }
-    .btn-sm { padding: 4px 8px; font-size: 12px; }
-    .btn-recording { background-color: var(--red-recording) !important; color: #fff !important; animation: pulse 1.5s infinite; }
-    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
-    .status-badge { font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 8px; }
-    .alert { background-color: #e8f5e9; color: var(--primary-green); padding: 10px 16px; border-radius: 6px; font-size: 13px; margin-bottom: 20px; display: flex; align-items: center; }
-    .card { background: var(--card-bg); border-radius: 12px; border: 1px solid var(--border-color); padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-    .card-header { position: relative; display: flex; justify-content: center; align-items: center; margin-bottom: 24px; min-height: 40px; }
-    .card-title { font-size: 22px; font-weight: 700; letter-spacing: 1px; color: #1f2937; }
-    .card-actions { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; gap: 6px; }
-    table { width: 100%; border-collapse: collapse; text-align: left; background: #fff; }
-    th { background-color: #f9fafb; color: var(--text-muted); font-weight: 500; font-size: 13px; padding: 12px; border-bottom: 1px solid var(--border-color); }
-    td { padding: 12px; border-bottom: 1px solid var(--border-color); font-variant-numeric: tabular-nums; transition: background 0.2s; }
-    /* 雙擊編輯的視覺提示 */
-    td[contenteditable="true"]:hover { background-color: #f3f4f6; cursor: text; outline: 1px dashed #9ca3af; }
-    td[contenteditable="true"]:focus { background-color: #e0f2fe; outline: 1px solid #3b82f6; }
-    
-    tr:last-child td { border-bottom: none; }
-    .text-center { text-align: center; } .text-right { text-align: right; }
-    .diff-red { color: var(--diff-up); font-weight: 600; } .diff-green { color: var(--diff-down); font-weight: 600; }
-    .action-icon { cursor: pointer; color: var(--text-muted); margin: 0 4px; }
-    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; position: relative; }
-    .chart-container { position: relative; height: 260px; width: 100%; }
-    .empty-state { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; background: rgba(255,255,255,0.8); font-size: 16px; color: var(--text-muted); z-index: 10; }
-    .past-charts-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
-    .footer-text { font-size: 12px; color: var(--text-muted); margin-top: 20px; line-height: 1.6; }
-    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); display: none; justify-content: center; align-items: center; z-index: 1000; }
-    .modal-overlay.active { display: flex; }
-    .modal { background: #fff; border-radius: 12px; width: 100%; max-width: 400px; padding: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .modal-title { font-size: 16px; font-weight: 600; }
-    .close-btn { cursor: pointer; font-size: 20px; color: var(--text-muted); border: none; background: none; }
-    .toggle-row { display: flex; justify-content: space-between; align-items: center; margin: 16px 0; }
-    .switch { position: relative; display: inline-block; width: 40px; height: 22px; }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
-    .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
-    input:checked + .slider { background-color: var(--primary-green); }
-    input:checked + .slider:before { transform: translateX(18px); }
-    .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
-    .input-group label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
-    .input-group input { width: 100%; }
-    .time-preview { font-size: 12px; color: var(--text-muted); margin-bottom: 20px; word-break: break-all; line-height: 1.5; }
-    .modal-footer { display: flex; justify-content: flex-end; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+    .btn-recording {
+      background-color: var(--red-recording) !important;
+      color: #fff !important;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.7; }
+      100% { opacity: 1; }
+    }
+    .status-badge {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-bottom: 10px;
+    }
+    .alert {
+      background-color: #e8f5e9;
+      color: var(--primary-green);
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      padding: 20px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .card-title { font-size: 22px; font-weight: 700; }
+    .card-actions { display: flex; gap: 8px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+    }
+    th, td {
+      padding: 10px 8px;
+      text-align: center;
+      border-bottom: 1px solid var(--border-color);
+    }
+    th {
+      background: #f9fafb;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    td[contenteditable="true"] {
+      cursor: text;
+      min-width: 60px;
+    }
+    td[contenteditable="true"]:hover {
+      background: #f0fdf4;
+    }
+    .diff-up { color: var(--diff-up); font-weight: 600; }
+    .diff-down { color: var(--diff-down); font-weight: 600; }
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-top: 10px;
+    }
+    .chart-box {
+      background: #fafafa;
+      border-radius: 8px;
+      padding: 12px;
+      border: 1px solid var(--border-color);
+    }
+    .chart-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      text-align: center;
+      color: var(--text-main);
+    }
+    .chart-container {
+      position: relative;
+      height: 260px;
+    }
+    .empty-msg {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 40px 0;
+    }
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 30px 0 12px;
+    }
+    .no-capture { /* 截圖時會隱藏 */ }
+    @media (max-width: 768px) {
+      .charts-row { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-
 <div class="container" id="mainContainer">
   <div class="header">
     <h1>暗盤記錄</h1>
     <div class="header-controls no-capture">
-      <input type="date" id="recordDate" value="2026-11-23">
+      <input type="date" id="recordDate">
       <div class="btn-group">
         <button class="btn btn-black" id="startRecordBtn">開始記錄</button>
         <button class="btn btn-black" id="openSettingsBtn">指定時段</button>
         <button class="btn btn-outline" onclick="exportExcel()">匯出 Excel</button>
-        <button class="btn btn-outline" onclick="takeScreenshot('mainContainer', '暗盤記錄_全頁截圖')">PNG</button>
-        <input type="text" id="stockCodeInput" placeholder="3275.HK" value="3275.HK" style="width: 100px;" oninput="handleStockCodeChange(this.value)">
+        <button class="btn btn-outline" onclick="takeScreenshot()">PNG</button>
+        <input type="text" id="stockCodeInput" value="3275.HK" style="width: 100px;" onchange="handleStockCodeChange(this.value)">
       </div>
     </div>
   </div>
 
-  <div class="status-badge no-capture" style="justify-content: flex-end; margin-bottom: 10px;">
-    <span id="statusText">16:40 · 正在收看早段的記錄</span>
-    <button class="btn btn-outline btn-sm" onclick="document.getElementById('statusText').innerText = '已關閉狀態提示'">關閉</button>
+  <div class="status-badge no-capture">
+    <span id="statusText">準備就緒</span>
+    <button class="btn btn-outline btn-sm" onclick="document.getElementById('statusText').innerText='已關閉'">關閉</button>
   </div>
 
   <div class="alert no-capture">
@@ -98,267 +198,332 @@
         <button class="btn btn-outline btn-sm" onclick="addEmptyRow()">加一列</button>
         <button class="btn btn-outline btn-sm" onclick="exportExcel()">Excel</button>
         <button class="btn btn-outline btn-sm" onclick="exportCSV()">CSV</button>
-        <button class="btn btn-outline btn-sm" onclick="takeScreenshot('currentCard', '當前記錄')">PNG</button>
+        <button class="btn btn-outline btn-sm" onclick="takeScreenshot()">PNG</button>
         <button class="btn btn-outline btn-sm" onclick="clearCurrentData()">清除</button>
       </div>
     </div>
 
-    <table id="currentTable">
+    <table id="dataTable">
       <thead>
         <tr>
-          <th>Time</th>
-          <th colspan="3" class="text-center" style="border-right: 1px solid var(--border-color);">Turnover</th>
-          <th colspan="3" class="text-center" style="border-right: 1px solid var(--border-color);">Price (HKD)</th>
-          <th class="no-capture">操作</th>
+          <th rowspan="2">Time</th>
+          <th colspan="3">Turnover (M)</th>
+          <th colspan="3">Price (HKD)</th>
+          <th rowspan="2">操作</th>
         </tr>
         <tr>
-          <th></th><th class="text-right">Futu (M)</th><th class="text-right">Phillip (M)</th>
-          <th class="text-right" style="border-right: 1px solid var(--border-color);">Diff (M)</th>
-          <th class="text-right">Futu</th><th class="text-right">Phillip</th>
-          <th class="text-right" style="border-right: 1px solid var(--border-color);">Diff</th>
-          <th class="no-capture"></th>
+          <th>Futu</th>
+          <th>Phillip</th>
+          <th>Diff</th>
+          <th>Futu</th>
+          <th>Phillip</th>
+          <th>Diff</th>
         </tr>
       </thead>
-      <tbody id="currentTableBody"></tbody>
+      <tbody id="tableBody">
+        <tr><td colspan="8" class="empty-msg">暫無數據，請點擊「加一列」或等待爬蟲</td></tr>
+      </tbody>
     </table>
 
-    <div class="charts-grid" id="chartWrapper">
-      <div class="chart-container"><canvas id="priceChart"></canvas></div>
-      <div class="chart-container"><canvas id="turnoverChart"></canvas></div>
-      <div class="empty-state" id="emptyChartMsg" style="display: none;">暫無數據，請雙擊表格加入或等待爬蟲</div>
-    </div>
-  </div>
-
-  <div class="card" id="pastCard">
-    <div class="card-header">
-      <div class="card-title">過往對比</div>
-      <div class="card-actions no-capture"><button class="btn btn-outline btn-sm" onclick="takeScreenshot('pastCard', '過往對比_截圖')">PNG</button></div>
-    </div>
-    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">每次報價都會留下。這裡用每個暗盤日的最後一筆，比較富途和輝立的價差、成交額差。</p>
-    <div class="past-charts-grid">
-      <div><h3 style="font-size: 14px; margin-bottom: 12px;">最後報價價差 (富途 - 輝立)</h3><div style="height: 120px; width: 60px;"><canvas id="pastSpreadBarChart"></canvas></div></div>
-      <div>
-        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;"><h3 style="font-size: 14px;">當日價差走勢</h3><span style="font-size: 12px; color: var(--text-muted);" id="pastDateText"></span></div>
-        <div class="chart-container" style="height: 200px;"><canvas id="pastSpreadLineChart"></canvas></div>
+    <!-- 圖表區域：左邊 Price，右邊 Turnover -->
+    <div class="charts-row">
+      <div class="chart-box">
+        <div class="chart-title">Price (HKD)</div>
+        <div class="chart-container">
+          <canvas id="priceChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title">Turnover (M)</div>
+        <div class="chart-container">
+          <canvas id="turnoverChart"></canvas>
+        </div>
       </div>
     </div>
-    <table style="margin-top: 20px;">
-      <thead><tr><th>日期</th><th>代號</th><th>富途</th><th>輝立</th><th>價差</th><th>富途成交</th><th>輝立成交</th><th>成交差</th></tr></thead>
-      <tbody id="historyTableBody"></tbody>
-    </table>
   </div>
-</div>
 
-<!-- 彈窗設定 -->
-<div class="modal-overlay" id="settingsModal">
-  <div class="modal">
-    <div class="modal-header"><div class="modal-title">自動記錄時段</div><button class="close-btn" onclick="toggleModal(false)">×</button></div>
-    <div class="toggle-row"><span style="font-size: 14px; font-weight: 500;">跟隨暗盤實的時段</span><label class="switch"><input type="checkbox" id="followMarketToggle" checked><span class="slider"></span></label></div>
-    <div class="input-row">
-      <div class="input-group"><label>開始</label><input type="time" id="startTime" value="16:15"></div>
-      <div class="input-group"><label>結束</label><input type="time" id="endTime" value="18:30"></div>
+  <div class="section-title">過往對比</div>
+  <div class="card">
+    <p style="color:var(--text-muted); margin-bottom:12px; font-size:13px;">
+      每次報價都會留下。這裡用每個暗盤日的最後一筆，比較富途和輝立的價差、成交額差。
+    </p>
+    <div id="historySection">
+      <!-- 之後可擴充 -->
     </div>
-    <div class="input-group" style="margin-bottom: 16px;"><label>間隔 (分鐘)</label><input type="number" id="intervalMins" value="30" min="1"></div>
-    <div class="time-preview" id="timePreview"></div>
-    <div class="modal-footer"><button class="btn btn-black" onclick="saveSettings()">儲存</button></div>
   </div>
 </div>
 
 <script>
   let currentRecords = [];
-  let historyRecords = [];
-  let rawDataFromJson = []; 
-  let activeStockCode = "3275.HK"; 
-  let charts = { price: null, turnover: null, pastBar: null, pastLine: null };
+  let rawDataFromJson = [];
+  let activeStockCode = "3275.HK";
+  let charts = { price: null, turnover: null };
   let refreshInterval = null;
 
-  function handleStockCodeChange(newCode) {
-    if (!newCode) return;
-    activeStockCode = newCode.toUpperCase().replace('.HK', '') + '.HK';
+  // 初始化日期為今天
+  document.getElementById('recordDate').value = new Date().toISOString().split('T')[0];
+
+  function handleStockCodeChange(val) {
+    let code = val.toUpperCase().replace('.HK', '').replace(/^0+/, '');
+    activeStockCode = code.padStart(4, '0') + '.HK';  // 統一格式
     document.getElementById('cardTitle').innerText = activeStockCode;
+    document.getElementById('stockCodeInput').value = activeStockCode;
     filterAndRenderData();
   }
 
   function filterAndRenderData() {
-    const stockHistory = rawDataFromJson.filter(r => r.code === activeStockCode);
-    historyRecords = stockHistory.map(r => ({
-      date: r.date, code: r.code, futuPrice: r.futu_price, phillipPrice: r.phillip_price,
-      futuTurnover: r.futu_turnover, phillipTurnover: r.phillip_turnover
+    const today = document.getElementById('recordDate').value;
+    const stockHistory = rawDataFromJson.filter(r => {
+      const rCode = (r.code || '').replace('.HK', '').replace(/^0+/, '');
+      const aCode = activeStockCode.replace('.HK', '').replace(/^0+/, '');
+      return rCode === aCode && r.date === today;
+    });
+
+    currentRecords = stockHistory.map(r => ({
+      time: r.time || '',
+      futuTurnover: r.futu_turnover || 0,
+      phillipTurnover: r.phillip_turnover || 0,
+      futuPrice: r.futu_price || 0,
+      phillipPrice: r.phillip_price || 0
     }));
 
-    const today = new Date().toISOString().split('T')[0];
-    const todayData = stockHistory.filter(r => r.date === today);
-    
-    // 如果今天有數據，載入；如果沒有，保持為空（除非用戶已經手動加過）
-    if (todayData.length > 0) {
-      currentRecords = todayData.map((r, i) => ({
-        time: r.time || `記錄${i+1}`, futuTurnover: r.futu_turnover, phillipTurnover: r.phillip_turnover,
-        futuPrice: r.futu_price, phillipPrice: r.phillip_price
-      }));
-    }
+    // 按時間排序
+    currentRecords.sort((a, b) => a.time.localeCompare(b.time));
 
-    document.getElementById('pastDateText').innerHTML = `<span style="display: inline-block; width: 6px; height: 6px; background: #111; border-radius: 50%;"></span> 最新記錄 ${activeStockCode}`;
     renderCurrentTable();
-    renderHistoryTable();
     renderCharts();
   }
 
-  // === 核心：隱蔽的原地編輯表格 ===
   function renderCurrentTable() {
-    const tbody = document.getElementById('currentTableBody');
-    tbody.innerHTML = '';
+    const tbody = document.getElementById('tableBody');
     if (currentRecords.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="8" class="text-center" style="padding: 30px; color: #999;">暫無數據，請點擊「加一列」開始</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8" class="empty-msg">暫無數據，請點擊「加一列」或等待爬蟲</td></tr>`;
       return;
     }
-    
-    currentRecords.forEach((row, index) => {
-      const turnoverDiff = (row.futuTurnover - row.phillipTurnover).toFixed(2);
-      const priceDiff = (row.futuPrice - row.phillipPrice).toFixed(2);
-      
-      const tr = document.createElement('tr');
-      
-      // 使用 contenteditable="true" 實現原地編輯
-      tr.innerHTML = `
-        <td contenteditable="true" onblur="updateCell(${index}, 'time', this.innerText)" style="color: var(--text-muted);">${row.time}</td>
-        <td contenteditable="true" class="text-right" onblur="updateCell(${index}, 'futuTurnover', this.innerText)">${row.futuTurnover.toFixed(2)}</td>
-        <td contenteditable="true" class="text-right" onblur="updateCell(${index}, 'phillipTurnover', this.innerText)">${row.phillipTurnover.toFixed(2)}</td>
-        <td class="text-right ${turnoverDiff > 0 ? 'diff-green' : (turnoverDiff < 0 ? 'diff-red' : '')}" style="border-right: 1px solid var(--border-color);">${turnoverDiff}</td>
-        <td contenteditable="true" class="text-right" onblur="updateCell(${index}, 'futuPrice', this.innerText)">${row.futuPrice.toFixed(2)}</td>
-        <td contenteditable="true" class="text-right" onblur="updateCell(${index}, 'phillipPrice', this.innerText)">${row.phillipPrice.toFixed(2)}</td>
-        <td class="text-right ${priceDiff > 0 ? 'diff-green' : (priceDiff < 0 ? 'diff-red' : '')}" style="border-right: 1px solid var(--border-color);">${priceDiff}</td>
-        <td class="text-center no-capture" style="color: #ccc;"><span class="action-icon" onclick="deleteCurrentRecord(${index})">🗑️</span></td>
+
+    tbody.innerHTML = currentRecords.map((r, idx) => {
+      const tDiff = (r.futuTurnover - r.phillipTurnover).toFixed(2);
+      const pDiff = (r.futuPrice - r.phillipPrice).toFixed(2);
+      const tClass = tDiff > 0 ? 'diff-up' : (tDiff < 0 ? 'diff-down' : '');
+      const pClass = pDiff > 0 ? 'diff-up' : (pDiff < 0 ? 'diff-down' : '');
+
+      return `
+        <tr>
+          <td contenteditable="true" onblur="updateRecord(${idx}, 'time', this.innerText)">${r.time}</td>
+          <td contenteditable="true" onblur="updateRecord(${idx}, 'futuTurnover', this.innerText)">${Number(r.futuTurnover).toFixed(2)}</td>
+          <td contenteditable="true" onblur="updateRecord(${idx}, 'phillipTurnover', this.innerText)">${Number(r.phillipTurnover).toFixed(2)}</td>
+          <td class="${tClass}">${tDiff}</td>
+          <td contenteditable="true" onblur="updateRecord(${idx}, 'futuPrice', this.innerText)">${Number(r.futuPrice).toFixed(2)}</td>
+          <td contenteditable="true" onblur="updateRecord(${idx}, 'phillipPrice', this.innerText)">${Number(r.phillipPrice).toFixed(2)}</td>
+          <td class="${pClass}">${pDiff}</td>
+          <td><button class="btn btn-outline btn-sm" onclick="deleteCurrentRecord(${idx})">刪</button></td>
+        </tr>
       `;
-      
-      // 監聽 Enter 鍵，按下時直接觸發 blur 事件來保存
-      tr.querySelectorAll('td[contenteditable="true"]').forEach(td => {
-        td.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') { e.preventDefault(); td.blur(); }
-        });
-      });
-      
-      tbody.appendChild(tr);
-    });
+    }).join('');
   }
 
-  // 處理原地編輯後的數據更新
-  window.updateCell = function(index, field, value) {
-    let val = value.trim();
+  function updateRecord(idx, field, value) {
     if (field === 'time') {
-      currentRecords[index].time = val; // 時間保留字串
+      currentRecords[idx].time = value.trim();
     } else {
-      val = parseFloat(val);
-      currentRecords[index][field] = isNaN(val) ? 0 : val; // 數字轉 float
+      currentRecords[idx][field] = parseFloat(value) || 0;
     }
-    // 重新渲染表格以更新 Diff 欄位，並更新圖表
     renderCurrentTable();
     renderCharts();
-  };
-
-  function renderHistoryTable() {
-    const tbody = document.getElementById('historyTableBody');
-    tbody.innerHTML = '';
-    if (historyRecords.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="8" class="text-center" style="padding: 20px; color: #999;">暫無歷史數據</td></tr>`;
-      return;
-    }
-    historyRecords.forEach(row => {
-      const spread = (row.futuPrice - row.phillipPrice).toFixed(2);
-      const diffTurnover = (row.futuTurnover - row.phillipTurnover).toFixed(2);
-      tbody.innerHTML += `
-        <tr>
-          <td>${row.date}</td><td>${row.code}</td>
-          <td>${row.futuPrice.toFixed(2)}</td><td>${row.phillipPrice.toFixed(2)}</td>
-          <td class="${spread >= 0 ? 'diff-green' : 'diff-red'}">${spread}</td>
-          <td>${row.futuTurnover.toFixed(2)}</td><td>${row.phillipTurnover.toFixed(2)}</td>
-          <td class="${diffTurnover >= 0 ? 'diff-green' : 'diff-red'}">${diffTurnover}</td>
-        </tr>`;
-    });
   }
-
-  const chartOptions = {
-    responsive: true, maintainAspectRatio: false,
-    plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
-    scales: { x: { grid: { display: false } }, y: { grid: { color: '#f3f4f6' } } },
-    elements: { point: { radius: 2, hoverRadius: 4 } }
-  };
 
   function renderCharts() {
-    const emptyMsg = document.getElementById('emptyChartMsg');
-    if (currentRecords.length === 0) {
-      emptyMsg.style.display = 'flex';
-      if (charts.price) { charts.price.destroy(); charts.price = null; }
-      if (charts.turnover) { charts.turnover.destroy(); charts.turnover = null; }
-      if (charts.pastLine) { charts.pastLine.destroy(); charts.pastLine = null; }
-      return;
-    } else {
-      emptyMsg.style.display = 'none';
-    }
-
     const labels = currentRecords.map(r => r.time);
-    
+
+    // 銷毀舊圖表
     if (charts.price) charts.price.destroy();
+    if (charts.turnover) charts.turnover.destroy();
+
+    const commonOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' }
+      },
+      scales: {
+        y: { beginAtZero: false }
+      }
+    };
+
+    // 左邊：Price 圖表
     charts.price = new Chart(document.getElementById('priceChart'), {
       type: 'line',
-      data: { labels, datasets: [
-          { label: 'Futu', data: currentRecords.map(r => r.futuPrice), borderColor: '#f97316', backgroundColor: '#f97316', tension: 0.1 },
-          { label: 'Phillip', data: currentRecords.map(r => r.phillipPrice), borderColor: '#3b82f6', backgroundColor: '#3b82f6', tension: 0.1 }
-      ]},
-      options: chartOptions
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Futu',
+            data: currentRecords.map(r => r.futuPrice),
+            borderColor: '#f97316',
+            backgroundColor: 'rgba(249, 115, 22, 0.1)',
+            tension: 0.2,
+            fill: false
+          },
+          {
+            label: 'Phillip',
+            data: currentRecords.map(r => r.phillipPrice),
+            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            tension: 0.2,
+            fill: false
+          }
+        ]
+      },
+      options: commonOptions
     });
 
-    if (charts.turnover) charts.turnover.destroy();
+    // 右邊：Turnover 圖表
     charts.turnover = new Chart(document.getElementById('turnoverChart'), {
       type: 'line',
-      data: { labels, datasets: [
-          { label: 'Futu', data: currentRecords.map(r => r.futuTurnover), borderColor: '#f97316', backgroundColor: '#f97316', tension: 0.1 },
-          { label: 'Phillip', data: currentRecords.map(r => r.phillipTurnover), borderColor: '#3b82f6', backgroundColor: '#3b82f6', tension: 0.1 }
-      ]},
-      options: chartOptions
-    });
-
-    if (charts.pastLine) charts.pastLine.destroy();
-    charts.pastLine = new Chart(document.getElementById('pastSpreadLineChart'), {
-      type: 'line',
-      data: { labels, datasets: [{ label: '價差', data: currentRecords.map(r => (r.futuPrice - r.phillipPrice).toFixed(2)), borderColor: '#111827', tension: 0 }] },
-      options: { ...chartOptions, plugins: { legend: { display: false } } }
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Futu',
+            data: currentRecords.map(r => r.futuTurnover),
+            borderColor: '#f97316',
+            backgroundColor: 'rgba(249, 115, 22, 0.1)',
+            tension: 0.2,
+            fill: false
+          },
+          {
+            label: 'Phillip',
+            data: currentRecords.map(r => r.phillipTurnover),
+            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            tension: 0.2,
+            fill: false
+          }
+        ]
+      },
+      options: {
+        ...commonOptions,
+        scales: {
+          y: { beginAtZero: true }
+        }
+      }
     });
   }
 
-  async function loadRealData(isBackground = false) {
+  async function loadRealData() {
     try {
       const res = await fetch('./data.json?t=' + Date.now());
-      if (!res.ok) throw new Error('無 data.json');
+      if (!res.ok) throw new Error('無法載入 data.json');
       rawDataFromJson = await res.json();
       filterAndRenderData();
+      document.getElementById('statusText').innerText = new Date().toLocaleTimeString('zh-HK') + ' · 已更新';
     } catch (e) {
-      console.log('加載失敗:', e.message);
+      console.warn(e);
+      document.getElementById('statusText').innerText = '載入失敗';
     }
   }
 
-  window.deleteCurrentRecord = function(index) { currentRecords.splice(index, 1); renderCurrentTable(); renderCharts(); }
-  window.clearCurrentData = function() { if(confirm("確定要清除嗎？")) { currentRecords = []; renderCurrentTable(); renderCharts(); } }
-  window.addEmptyRow = function() { 
-    const timeNow = new Date().toLocaleTimeString('zh-HK', { hour12: false, hour: '2-digit', minute:'2-digit' }); 
-    currentRecords.push({ time: timeNow, futuTurnover: 0, phillipTurnover: 0, futuPrice: 0, phillipPrice: 0 }); 
-    renderCurrentTable(); renderCharts(); 
+  function deleteCurrentRecord(idx) {
+    currentRecords.splice(idx, 1);
+    renderCurrentTable();
+    renderCharts();
   }
-  
-  function takeScreenshot(elementId, filename) { /* 保持你原有的截圖代碼 */ }
-  function exportExcel() { /* 保持你原有的導出代碼 */ }
-  function exportCSV() { /* 保持你原有的導出代碼 */ }
-  
+
+  function clearCurrentData() {
+    if (confirm('確定要清除目前所有資料嗎？')) {
+      currentRecords = [];
+      renderCurrentTable();
+      renderCharts();
+    }
+  }
+
+  function addEmptyRow() {
+    const now = new Date().toLocaleTimeString('zh-HK', { hour12: false, hour: '2-digit', minute: '2-digit' });
+    currentRecords.push({
+      time: now,
+      futuTurnover: 0,
+      phillipTurnover: 0,
+      futuPrice: 0,
+      phillipPrice: 0
+    });
+    renderCurrentTable();
+    renderCharts();
+  }
+
+  // PNG 截圖（保證可用）
+  async function takeScreenshot() {
+    const element = document.getElementById('mainContainer');
+    const btns = document.querySelectorAll('.no-capture');
+    btns.forEach(el => el.style.visibility = 'hidden');
+
+    try {
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#f7f9fa'
+      });
+      const link = document.createElement('a');
+      link.download = `暗盤記錄_${activeStockCode}_${document.getElementById('recordDate').value}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      alert('截圖失敗：' + err.message);
+    } finally {
+      btns.forEach(el => el.style.visibility = 'visible');
+    }
+  }
+
+  function exportExcel() {
+    const data = currentRecords.map(r => ({
+      Time: r.time,
+      'Futu Turnover': r.futuTurnover,
+      'Phillip Turnover': r.phillipTurnover,
+      'Turnover Diff': (r.futuTurnover - r.phillipTurnover).toFixed(2),
+      'Futu Price': r.futuPrice,
+      'Phillip Price': r.phillipPrice,
+      'Price Diff': (r.futuPrice - r.phillipPrice).toFixed(2)
+    }));
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '暗盤記錄');
+    XLSX.writeFile(wb, `暗盤_${activeStockCode}_${document.getElementById('recordDate').value}.xlsx`);
+  }
+
+  function exportCSV() {
+    let csv = 'Time,Futu Turnover,Phillip Turnover,Turnover Diff,Futu Price,Phillip Price,Price Diff\n';
+    currentRecords.forEach(r => {
+      csv += `${r.time},${r.futuTurnover},${r.phillipTurnover},${(r.futuTurnover-r.phillipTurnover).toFixed(2)},${r.futuPrice},${r.phillipPrice},${(r.futuPrice-r.phillipPrice).toFixed(2)}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `暗盤_${activeStockCode}.csv`;
+    link.click();
+  }
+
+  // 開始記錄按鈕
   document.getElementById('startRecordBtn').addEventListener('click', function() {
-    if (refreshInterval) { clearInterval(refreshInterval); refreshInterval = null; this.innerText = '開始記錄'; this.classList.remove('btn-recording'); return; }
-    this.innerText = '正在記錄...'; this.classList.add('btn-recording'); loadRealData(); 
-    refreshInterval = setInterval(() => { loadRealData(true); }, 30000);
+    if (refreshInterval) {
+      clearInterval(refreshInterval);
+      refreshInterval = null;
+      this.innerText = '開始記錄';
+      this.classList.remove('btn-recording');
+      return;
+    }
+    this.innerText = '正在記錄...';
+    this.classList.add('btn-recording');
+    loadRealData();
+    refreshInterval = setInterval(loadRealData, 30000);
   });
 
-  document.getElementById('openSettingsBtn').addEventListener('click', () => { document.getElementById('settingsModal').classList.add('active'); });
-  function toggleModal(show) { document.getElementById('settingsModal').classList.toggle('active', show); }
-  function saveSettings() { toggleModal(false); }
+  document.getElementById('openSettingsBtn').addEventListener('click', () => {
+    alert('指定時段功能可在之後擴充。目前使用 GitHub Actions 定時抓取。');
+  });
 
-  document.addEventListener('DOMContentLoaded', () => { loadRealData(); });
+  // 頁面載入時自動讀取 data.json
+  document.addEventListener('DOMContentLoaded', () => {
+    loadRealData();
+  });
 </script>
 </body>
 </html>
