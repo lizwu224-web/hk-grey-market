@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "date": "2026-12-03",
+    "time": "17:08",
+    "code": "03275.HK",
+    "futu_price": 22.28,
+    "phillip_price": 22.24,
+    "futu_turnover": 0,
+    "phillip_turnover": 0,
+    "spread": 0.04
+  }
+]
