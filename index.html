@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Grey Market Record · 手動添加</title>
+<title>Grey Market Record · 手動添加與持久化</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -239,11 +239,13 @@
    ========================================================= */
 const FIXED_TIMES = ['16:20', '16:50', '17:20', '17:50', '18:20', '18:30'];
 const COLORS = { futu: '#f97316', phillip: '#3b82f6' };
+const STORAGE_PREFIX = 'grey_market_data_';
 
 let rawData = [];
 let stocks = [];
 const chartRefs = {};
-let pendingFocus = null; // 用於重繪後恢復焦點
+let pendingFocus = null;
+let refreshTimer = null;
 
 /* =========================================================
    小工具
@@ -317,6 +319,55 @@ function placeCaretAtEnd(el) {
 }
 
 /* =========================================================
+   ★ 本地持久化 (localStorage)
+   ========================================================= */
+function saveToLocalStorage() {
+  const date = document.getElementById('recordDate').value;
+  if (!date) return;
+  
+  // 清理超過7天的舊數據
+  cleanOldLocalStorage();
+
+  const dataToSave = stocks.map(s => ({
+    code: s.code,
+    records: s.records
+  }));
+
+  try {
+    localStorage.setItem(STORAGE_PREFIX + date, JSON.stringify(dataToSave));
+  } catch (e) {
+    console.warn('Local storage save failed:', e);
+  }
+}
+
+function cleanOldLocalStorage() {
+  const now = new Date();
+  const keysToRemove = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key.startsWith(STORAGE_PREFIX)) {
+      const dateStr = key.replace(STORAGE_PREFIX, '');
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime()) || (now - d) > 7 * 24 * 60 * 60 * 1000) {
+        keysToRemove.push(key);
+      }
+    }
+  }
+  keysToRemove.forEach(k => localStorage.removeItem(k));
+}
+
+function loadFromLocalStorage() {
+  const date = document.getElementById('recordDate').value;
+  if (!date) return null;
+  try {
+    const raw = localStorage.getItem(STORAGE_PREFIX + date);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/* =========================================================
    核心：排序 + Turnover 單調不減
    ========================================================= */
 function sortAndEnforce(records) {
@@ -355,7 +406,7 @@ function addDueFixedSlots(stock) {
 }
 
 /* =========================================================
-   data.json 合併（可選）
+   data.json 合併 (僅補充缺失數據)
    ========================================================= */
 function applyJsonData() {
   if (!rawData.length) return;
@@ -388,8 +439,10 @@ function applyJsonData() {
         phillipPrice: num(r.phillip_price)
       };
       const ex = stock.records.find(x => x.time === t);
-      if (ex) Object.assign(ex, vals);
-      else stock.records.push({ time: t, ...vals });
+      // 如果本地已存在同一時間的記錄，則不覆蓋（保留手動輸入）
+      if (!ex) {
+        stock.records.push({ time: t, ...vals });
+      }
     });
   });
 
@@ -499,7 +552,6 @@ function buildCard(stock) {
   renderBody(stock, tbody);
   makeResizable(card.querySelector('table'));
 
-  // 失焦保存
   tbody.addEventListener('blur', e => {
     const td = e.target.closest('td[contenteditable]');
     if (!td) return;
@@ -509,7 +561,6 @@ function buildCard(stock) {
     updateRecord(stock, idx, td.dataset.field, td.innerText);
   }, true);
 
-  // 點擊刪除按鈕
   tbody.addEventListener('click', e => {
     const btn = e.target.closest('button[data-act="deleteRow"]');
     if (btn) {
@@ -518,7 +569,6 @@ function buildCard(stock) {
     }
   });
 
-  // 鍵盤導航與手動輸入
   tbody.addEventListener('keydown', e => {
     if (!e.target.isContentEditable) return;
     const td = e.target;
@@ -533,7 +583,6 @@ function buildCard(stock) {
     let isStart = false;
     let isEnd = false;
 
-    // 上下鍵切換行
     if (e.key === 'ArrowUp') {
       e.preventDefault();
       targetRowIdx = Math.max(0, currentRowIdx - 1);
@@ -547,9 +596,7 @@ function buildCard(stock) {
       }
       targetRowIdx = Math.min(tbody.children.length - 1, currentRowIdx + 1);
       move = true;
-    } 
-    // 左右鍵切換列（需在邊界）
-    else if (e.key === 'ArrowLeft') {
+    } else if (e.key === 'ArrowLeft') {
       const sel = window.getSelection();
       if (sel.rangeCount > 0) {
         const range = sel.getRangeAt(0);
@@ -561,7 +608,7 @@ function buildCard(stock) {
           } else if (currentRowIdx > 0) {
             targetRowIdx = currentRowIdx - 1;
             const prevTr = tbody.children[targetRowIdx];
-            targetColIdx = prevTr.children.length - 2; // 最後一列是 Action 列，跳過
+            targetColIdx = prevTr.children.length - 2;
             move = true;
             isEnd = true;
           }
@@ -584,9 +631,7 @@ function buildCard(stock) {
           }
         }
       }
-    } 
-    // Enter 鍵向下切換
-    else if (e.key === 'Enter') {
+    } else if (e.key === 'Enter') {
       e.preventDefault();
       if (currentRowIdx === tbody.children.length - 1) {
         pendingFocus = { code: stock.code, rowIdx: currentRowIdx + 1, colIdx: currentColIdx, isStart: false, isEnd: false };
@@ -603,13 +648,12 @@ function buildCard(stock) {
         const targetTd = targetTr.children[targetColIdx];
         if (targetTd && targetTd.isContentEditable) {
           pendingFocus = { code: stock.code, rowIdx: targetRowIdx, colIdx: targetColIdx, isStart, isEnd };
-          td.blur(); // 觸發保存並重繪
+          td.blur();
         }
       }
     }
   });
 
-  // 阻擋富文本粘貼
   tbody.addEventListener('paste', e => {
     if (!e.target.closest('td[contenteditable]')) return;
     e.preventDefault();
@@ -673,6 +717,7 @@ function updateRecord(stock, idx, field, raw) {
   if (field === 'time') rec.time = normTime(raw);
   else rec[field] = num(raw);
   sortAndEnforce(stock.records);
+  saveToLocalStorage();
   refreshStock(stock);
 }
 
@@ -680,6 +725,7 @@ function deleteRow(stock, idx) {
   if (!confirm(`確定刪除這筆記錄？`)) return;
   stock.records.splice(idx, 1);
   sortAndEnforce(stock.records);
+  saveToLocalStorage();
   refreshStock(stock);
 }
 
@@ -825,6 +871,7 @@ function addRow(stock) {
   });
 
   sortAndEnforce(stock.records);
+  saveToLocalStorage();
   refreshStock(stock);
 }
 
@@ -841,18 +888,21 @@ function fillSlots(stock) {
     }
   });
   sortAndEnforce(stock.records);
+  saveToLocalStorage();
   refreshStock(stock);
 }
 
 function clearStock(stock) {
   if (!confirm(`確定清空 ${stock.code} 的所有記錄？`)) return;
   stock.records = [];
+  saveToLocalStorage();
   refreshStock(stock);
 }
 
 function removeStock(stock) {
   if (!confirm(`確定移除 ${stock.code} 這隻股票？`)) return;
   stocks = stocks.filter(s => s.code !== stock.code);
+  saveToLocalStorage();
   renderAll();
 }
 
@@ -933,12 +983,22 @@ async function takeScreenshot(stock) {
    數據加載 / 初始化
    ========================================================= */
 async function loadRealData() {
+  const date = document.getElementById('recordDate').value;
+  
+  // 1. 清空當前內存
+  stocks = [];
+  
+  // 2. 從 localStorage 加載當天數據
+  const localData = loadFromLocalStorage();
+  if (localData) {
+    stocks = localData;
+  }
+
+  // 3. 加載 data.json 作為補充
   try {
     const res = await fetch('./data.json?t=' + Date.now());
     if (res.ok) rawData = await res.json();
-  } catch (e) {
-    // 忽略，data.json 是可選的
-  }
+  } catch (e) {}
 
   applyJsonData();
   stocks.forEach(addDueFixedSlots);
@@ -979,6 +1039,7 @@ function addStockFromInput() {
   stocks.push(stock);
   stocks.sort((a, b) => a.code.localeCompare(b.code));
 
+  saveToLocalStorage();
   input.value = '';
   renderAll();
 
@@ -994,7 +1055,6 @@ document.addEventListener('DOMContentLoaded', () => {
   dateInput.value = localDateStr(new Date());
 
   dateInput.addEventListener('change', () => {
-    stocks = [];
     rawData = [];
     renderAll();
     loadRealData();
