@@ -1,413 +1,893 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Grey Market Record</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <style>
-    :root {
-      --bg-color: #f7f9fa;
-      --card-bg: #ffffff;
-      --text-main: #111827;
-      --text-muted: #6b7280;
-      --border-color: #e5e7eb;
-      --btn-black: #111827;
-      --diff-up: #e11d48;
-      --diff-down: #157a59;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      background-color: var(--bg-color);
-      color: var(--text-main);
-      padding: 24px;
-      font-size: 14px;
-    }
-    .container { max-width: 1000px; margin: 0 auto; }
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 20px;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    .header h1 { font-size: 20px; font-weight: 700; }
-    .header-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    input[type="date"], input[type="text"] {
-      padding: 8px 12px;
-      border: 1px solid var(--border-color);
-      border-radius: 6px;
-      font-size: 14px;
-      outline: none;
-    }
-    .btn {
-      padding: 8px 16px;
-      border: none;
-      border-radius: 6px;
-      font-size: 14px;
-      cursor: pointer;
-      font-weight: 500;
-    }
-    .btn-black { background-color: var(--btn-black); color: #fff; }
-    .btn-outline { background-color: #fff; border: 1px solid var(--border-color); color: var(--text-main); }
-    .btn-sm { padding: 5px 12px; font-size: 13px; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grey Market Record</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg-color: #f7f9fa;
+    --card-bg: #ffffff;
+    --text-main: #111827;
+    --text-muted: #6b7280;
+    --border-color: #e5e7eb;
+    --btn-black: #111827;
+    --diff-up: #e11d48;
+    --diff-down: #157a59;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    padding: 24px;
+    font-size: 14px;
+  }
+  .container { max-width: 1180px; margin: 0 auto; }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .header h1 { font-size: 20px; font-weight: 700; }
+  .header-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  input[type="date"], input[type="text"] {
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 14px;
+    outline: none;
+    background: #fff;
+  }
+  input[type="text"]:focus, input[type="date"]:focus { border-color: #111827; }
+  .btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .btn-black { background-color: var(--btn-black); color: #fff; }
+  .btn-black:hover { background-color: #374151; }
+  .btn-outline { background-color: #fff; border: 1px solid var(--border-color); color: var(--text-main); }
+  .btn-outline:hover { background-color: #f3f4f6; }
+  .btn-danger { color: #b91c1c; border-color: #fecaca; }
+  .btn-danger:hover { background-color: #fef2f2; }
+  .btn-sm { padding: 5px 12px; font-size: 13px; }
 
-    .card {
-      background: var(--card-bg);
-      border-radius: 12px;
-      border: 1px solid var(--border-color);
-      padding: 28px 32px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-    }
+  .hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    line-height: 1.6;
+  }
 
-    .stock-title {
-      text-align: center;
-      font-size: 28px;
-      font-weight: 700;
-      margin-bottom: 24px;
-      letter-spacing: 0.5px;
-    }
+  .cards { display: flex; flex-direction: column; gap: 24px; }
 
-    .toolbar {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-bottom: 18px;
-    }
+  .card {
+    background: var(--card-bg);
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    padding: 28px 32px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 28px;
-    }
-    th, td {
-      padding: 11px 8px;
-      text-align: center;
-      border-bottom: 1px solid var(--border-color);
-    }
-    th {
-      background: #f9fafb;
-      font-weight: 600;
-      font-size: 13px;
-      color: var(--text-muted);
-    }
-    td[contenteditable="true"] {
-      cursor: text;
-    }
-    td[contenteditable="true"]:hover {
-      background: #f0fdf4;
-    }
-    .diff-up { color: var(--diff-up); font-weight: 600; }
-    .diff-down { color: var(--diff-down); font-weight: 600; }
+  .stock-title {
+    text-align: center;
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 18px;
+    letter-spacing: 0.5px;
+  }
 
-    .charts-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 28px;
-    }
-    .chart-box {
-      background: #fafafa;
-      border-radius: 10px;
-      padding: 16px;
-      border: 1px solid var(--border-color);
-    }
-    .chart-title {
-      font-size: 14px;
-      font-weight: 600;
-      text-align: center;
-      margin-bottom: 10px;
-    }
-    .chart-container {
-      position: relative;
-      height: 280px;
-    }
-    .empty-msg {
-      text-align: center;
-      color: var(--text-muted);
-      padding: 48px 0;
-    }
+  .toolbar {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
 
-    @media (max-width: 768px) {
-      .charts-row { grid-template-columns: 1fr; }
-    }
-  </style>
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    margin-bottom: 28px;
+    padding-bottom: 4px;
+  }
+
+  table.data-table {
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: max-content;
+    min-width: 100%;
+  }
+  table.data-table th,
+  table.data-table td {
+    padding: 11px 8px;
+    text-align: center;
+    border-bottom: 1px solid var(--border-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  table.data-table th {
+    background: #f9fafb;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text-muted);
+    position: relative;
+  }
+  td[contenteditable="true"] { cursor: text; }
+  td[contenteditable="true"]:hover { background: #f0fdf4; }
+  td[contenteditable="true"]:focus {
+    outline: 2px solid #93c5fd;
+    outline-offset: -2px;
+    background: #eff6ff;
+  }
+
+  .col-resizer {
+    position: absolute;
+    top: 0;
+    right: -4px;
+    width: 9px;
+    height: 100%;
+    cursor: col-resize;
+    user-select: none;
+    z-index: 6;
+  }
+  .col-resizer::after {
+    content: '';
+    position: absolute;
+    top: 22%;
+    left: 50%;
+    width: 2px;
+    height: 56%;
+    background: transparent;
+    transform: translateX(-50%);
+    border-radius: 1px;
+  }
+  th:hover .col-resizer::after { background: #cbd5e1; }
+
+  .diff-up { color: var(--diff-up); font-weight: 600; }
+  .diff-down { color: var(--diff-down); font-weight: 600; }
+
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+  .chart-box {
+    background: #fafafa;
+    border-radius: 10px;
+    padding: 16px;
+    border: 1px solid var(--border-color);
+    min-width: 0;
+  }
+  .chart-title {
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .chart-container {
+    position: relative;
+    height: 280px;
+  }
+  .empty-msg {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 48px 0;
+    font-size: 14px;
+  }
+
+  @media (max-width: 860px) {
+    .charts-row { grid-template-columns: 1fr; }
+    .card { padding: 20px 16px; }
+  }
+</style>
 </head>
 <body>
 <div class="container">
-  <!-- Top controls (not captured in PNG) -->
+  <!-- 顶部控制区（不参与 PNG 截图） -->
   <div class="header">
     <h1>Grey Market Record</h1>
     <div class="header-controls">
       <input type="date" id="recordDate">
       <button class="btn btn-black" id="startRecordBtn">Start Recording</button>
-      <button class="btn btn-outline" onclick="exportExcel()">Export Excel</button>
-      <button class="btn btn-outline" onclick="takeScreenshot()">PNG</button>
-      <input type="text" id="stockCodeInput" value="3275.HK" style="width: 110px;" onchange="handleStockCodeChange(this.value)">
+      <input type="text" id="stockCodeInput" placeholder="e.g. 3275.HK" style="width: 130px;">
+      <button class="btn btn-black" id="addStockBtn">Add Stock</button>
+      <button class="btn btn-outline" onclick="exportAllExcel()">Export All Excel</button>
     </div>
   </div>
+  <div class="hint">
+    自動識別：讀取 <code>data.json</code> 中「記錄日期」當天的所有股票代碼，並為每隻新股自動建立獨立表格＋圖表。<br>
+    固定時間點：16:20 / 16:50 / 17:20 / 17:50 / 18:20 / 18:30（到點自動補行）；亦可按「Add Row」手動新增任意時間。<br>
+    Turnover 單調性：後一時點的 Turnover 不會小於前一時點；時間列永遠按先後順序自動排列。
+  </div>
 
-  <!-- ===== Capture Area (PNG only captures this) ===== -->
-  <div class="card" id="captureArea">
-    <div class="stock-title" id="cardTitle">3275.HK</div>
+  <!-- 多股票卡片容器 -->
+  <div class="cards" id="cardsContainer"></div>
+</div>
 
+<script>
+/* =========================================================
+   常量 & 状态
+   ========================================================= */
+const FIXED_TIMES = ['16:20', '16:50', '17:20', '17:50', '18:20', '18:30'];
+const COLORS = { futu: '#f97316', phillip: '#3b82f6' };
+
+let rawData = [];          // data.json 原始数据
+let stocks = [];           // [{ code, records: [{time, futuTurnover, phillipTurnover, futuPrice, phillipPrice}] }]
+const chartRefs = {};      // code -> { price, turnover }
+const removedCodes = new Set();
+let refreshTimer = null;
+
+/* =========================================================
+   小工具
+   ========================================================= */
+const pad2 = n => String(n).padStart(2, '0');
+
+function localDateStr(d) {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function safeId(code) {
+  return String(code).replace(/[^A-Za-z0-9]/g, '_');
+}
+
+/** 股票代码归一化：3275 / 3275.hk / 03275.HK -> 3275.HK */
+function normCode(v) {
+  let s = String(v || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!s) return '';
+  s = s.replace(/\.HK$/, '').replace(/^HK\.?/, '');
+  s = s.replace(/^0+/, '');
+  if (/^\d+$/.test(s)) s = s.padStart(4, '0');
+  return s ? s + '.HK' : '';
+}
+
+/** 时间归一化：9:5 -> 09:05 ; 1620 -> 16:20 */
+function normTime(t) {
+  const s = String(t || '').trim();
+  let m = s.match(/^(\d{1,2})\s*[:：]\s*(\d{1,2})/);
+  if (m) return pad2(m[1]) + ':' + pad2(m[2]);
+  m = s.match(/^(\d{1,2})(\d{2})$/);
+  if (m) return pad2(m[1]) + ':' + m[2];
+  return s;
+}
+
+function timeToMin(t) {
+  const m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
+  return m ? (+m[1]) * 60 + (+m[2]) : 99999;
+}
+
+function num(v) {
+  if (v === null || v === undefined || v === '') return 0;
+  const n = parseFloat(String(v).replace(/,/g, ''));
+  return isNaN(n) ? 0 : n;
+}
+
+const fmt2 = v => (Math.round((Number(v) || 0) * 100) / 100).toFixed(2);
+
+/* =========================================================
+   核心：排序 + Turnover 单调不减
+   ========================================================= */
+function sortAndEnforce(records) {
+  // 1) 时间先后排序
+  records.sort((a, b) => timeToMin(a.time) - timeToMin(b.time));
+  // 2) Turnover 只能递增（后 >= 前）
+  for (let i = 1; i < records.length; i++) {
+    if (records[i].futuTurnover < records[i - 1].futuTurnover) {
+      records[i].futuTurnover = records[i - 1].futuTurnover;
+    }
+    if (records[i].phillipTurnover < records[i - 1].phillipTurnover) {
+      records[i].phillipTurnover = records[i - 1].phillipTurnover;
+    }
+  }
+}
+
+/* =========================================================
+   data.json 合并
+   ========================================================= */
+function applyJsonData() {
+  const today = document.getElementById('recordDate').value;
+  const byCode = new Map();
+
+  rawData.forEach(r => {
+    if (!r) return;
+    const rDate = String(r.date || '').slice(0, 10);
+    if (rDate !== today) return;
+    const code = normCode(r.code);
+    if (!code || removedCodes.has(code)) return;
+    if (!byCode.has(code)) byCode.set(code, []);
+    byCode.get(code).push(r);
+  });
+
+  byCode.forEach((rows, code) => {
+    let stock = stocks.find(s => s.code === code);
+    if (!stock) {
+      stock = { code, records: [] };
+      stocks.push(stock);
+    }
+    rows.forEach(r => {
+      const t = normTime(r.time);
+      if (!t) return;
+      const vals = {
+        futuTurnover: num(r.futu_turnover),
+        phillipTurnover: num(r.phillip_turnover),
+        futuPrice: num(r.futu_price),
+        phillipPrice: num(r.phillip_price)
+      };
+      const ex = stock.records.find(x => x.time === t);
+      if (ex) Object.assign(ex, vals);
+      else stock.records.push({ time: t, ...vals });
+    });
+  });
+
+  stocks.sort((a, b) => a.code.localeCompare(b.code));
+}
+
+/** 当天已到达的固定时间点自动补行 */
+function addDueFixedSlots(stock) {
+  const todayStr = localDateStr(new Date());
+  if (document.getElementById('recordDate').value !== todayStr) return;
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+
+  FIXED_TIMES.forEach(t => {
+    if (timeToMin(t) <= nowMin && !stock.records.some(r => r.time === t)) {
+      stock.records.push({
+        time: t,
+        futuTurnover: 0,
+        phillipTurnover: 0,
+        futuPrice: 0,
+        phillipPrice: 0,
+        auto: true
+      });
+    }
+  });
+}
+
+/* =========================================================
+   渲染
+   ========================================================= */
+function renderAll() {
+  // 销毁所有旧图表
+  Object.keys(chartRefs).forEach(k => {
+    if (chartRefs[k].price) chartRefs[k].price.destroy();
+    if (chartRefs[k].turnover) chartRefs[k].turnover.destroy();
+    delete chartRefs[k];
+  });
+
+  const container = document.getElementById('cardsContainer');
+  container.innerHTML = '';
+
+  if (stocks.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'card';
+    empty.innerHTML = '<div class="empty-msg">此日期暫無暗盤新股數據。可手動輸入代碼後按「Add Stock」。</div>';
+    container.appendChild(empty);
+    return;
+  }
+
+  stocks.forEach(stock => container.appendChild(buildCard(stock)));
+  stocks.forEach(stock => renderChartsFor(stock));
+}
+
+function buildCard(stock) {
+  const sid = safeId(stock.code);
+  const card = document.createElement('div');
+  card.className = 'card stock-card';
+  card.dataset.code = stock.code;
+
+  card.innerHTML = `
+    <div class="stock-title">${stock.code}</div>
     <div class="toolbar">
-      <button class="btn btn-outline btn-sm" onclick="addEmptyRow()">Add Row</button>
-      <button class="btn btn-outline btn-sm" onclick="exportExcel()">Excel</button>
-      <button class="btn btn-outline btn-sm" onclick="exportCSV()">CSV</button>
-      <button class="btn btn-outline btn-sm" onclick="takeScreenshot()">PNG</button>
-      <button class="btn btn-outline btn-sm" onclick="clearCurrentData()">Clear</button>
+      <button class="btn btn-outline btn-sm" data-act="addRow">Add Row</button>
+      <button class="btn btn-outline btn-sm" data-act="fillSlots">Fill 6 Slots</button>
+      <button class="btn btn-outline btn-sm" data-act="excel">Excel</button>
+      <button class="btn btn-outline btn-sm" data-act="csv">CSV</button>
+      <button class="btn btn-outline btn-sm" data-act="png">PNG</button>
+      <button class="btn btn-outline btn-sm" data-act="clear">Clear</button>
+      <button class="btn btn-outline btn-sm btn-danger" data-act="remove">Remove</button>
     </div>
 
-    <table>
-      <thead>
-        <tr>
-          <th rowspan="2">Time</th>
-          <th colspan="3">Turnover (M)</th>
-          <th colspan="3">Price (HKD)</th>
-        </tr>
-        <tr>
-          <th>Futu</th>
-          <th>Phillip</th>
-          <th>Diff</th>
-          <th>Futu</th>
-          <th>Phillip</th>
-          <th>Diff</th>
-        </tr>
-      </thead>
-      <tbody id="tableBody">
-        <tr><td colspan="7" class="empty-msg">No data yet. Click "Add Row" or wait for auto update.</td></tr>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table class="data-table">
+        <colgroup>
+          <col style="width:90px">
+          <col style="width:110px"><col style="width:110px"><col style="width:100px">
+          <col style="width:110px"><col style="width:110px"><col style="width:100px">
+        </colgroup>
+        <thead>
+          <tr>
+            <th rowspan="2">Time</th>
+            <th colspan="3">Turnover (M)</th>
+            <th colspan="3">Price (HKD)</th>
+          </tr>
+          <tr>
+            <th>Futu</th><th>Phillip</th><th>Diff</th>
+            <th>Futu</th><th>Phillip</th><th>Diff</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
 
     <div class="charts-row">
       <div class="chart-box">
         <div class="chart-title">Price (HKD)</div>
-        <div class="chart-container">
-          <canvas id="priceChart"></canvas>
-        </div>
+        <div class="chart-container"><canvas id="chart-price-${sid}"></canvas></div>
       </div>
       <div class="chart-box">
         <div class="chart-title">Turnover (M)</div>
-        <div class="chart-container">
-          <canvas id="turnoverChart"></canvas>
-        </div>
+        <div class="chart-container"><canvas id="chart-turn-${sid}"></canvas></div>
       </div>
     </div>
-  </div>
-  <!-- ===== End Capture Area ===== -->
-</div>
+  `;
 
-<script>
-  let currentRecords = [];
-  let rawDataFromJson = [];
-  let activeStockCode = "3275.HK";
-  let charts = { price: null, turnover: null };
-  let refreshInterval = null;
+  const tbody = card.querySelector('tbody');
+  renderBody(stock, tbody);
+  makeResizable(card.querySelector('table'));
 
-  document.getElementById('recordDate').value = new Date().toISOString().split('T')[0];
+  // 单元格失焦 -> 写回数据
+  tbody.addEventListener('blur', e => {
+    const td = e.target.closest('td[contenteditable]');
+    if (!td) return;
+    const tr = td.closest('tr');
+    if (!tr || !tr.dataset.idx) return;
+    const idx = parseInt(tr.dataset.idx, 10);
+    updateRecord(stock, idx, td.dataset.field, td.innerText);
+  }, true);
 
-  function handleStockCodeChange(val) {
-    let code = val.toUpperCase().replace('.HK', '').replace(/^0+/, '');
-    activeStockCode = code.padStart(4, '0') + '.HK';
-    document.getElementById('cardTitle').innerText = activeStockCode;
-    document.getElementById('stockCodeInput').value = activeStockCode;
-    filterAndRenderData();
+  // 阻止粘贴富文本
+  tbody.addEventListener('paste', e => {
+    if (!e.target.closest('td[contenteditable]')) return;
+    e.preventDefault();
+    const text = (e.clipboardData || window.clipboardData).getData('text');
+    document.execCommand('insertText', false, text.replace(/\s+/g, ' ').trim());
+  });
+
+  // 工具栏
+  card.querySelector('.toolbar').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    handleAction(btn.dataset.act, stock);
+  });
+
+  return card;
+}
+
+function renderBody(stock, tbody) {
+  if (!stock.records.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">No data yet. Click "Add Row" or "Fill 6 Slots".</td></tr>`;
+    return;
   }
 
-  function filterAndRenderData() {
-    const today = document.getElementById('recordDate').value;
-    const stockHistory = rawDataFromJson.filter(r => {
-      const rCode = (r.code || '').replace('.HK', '').replace(/^0+/, '');
-      const aCode = activeStockCode.replace('.HK', '').replace(/^0+/, '');
-      return rCode === aCode && r.date === today;
-    });
+  tbody.innerHTML = stock.records.map((r, idx) => {
+    const tDiff = r.futuTurnover - r.phillipTurnover;
+    const pDiff = r.futuPrice - r.phillipPrice;
+    const tClass = tDiff > 0.0000001 ? 'diff-up' : (tDiff < -0.0000001 ? 'diff-down' : '');
+    const pClass = pDiff > 0.0000001 ? 'diff-up' : (pDiff < -0.0000001 ? 'diff-down' : '');
 
-    currentRecords = stockHistory.map(r => ({
-      time: r.time || '',
-      futuTurnover: r.futu_turnover || 0,
-      phillipTurnover: r.phillip_turnover || 0,
-      futuPrice: r.futu_price || 0,
-      phillipPrice: r.phillip_price || 0
-    }));
+    return `<tr data-idx="${idx}">
+      <td contenteditable="true" data-field="time">${r.time}</td>
+      <td contenteditable="true" data-field="futuTurnover">${fmt2(r.futuTurnover)}</td>
+      <td contenteditable="true" data-field="phillipTurnover">${fmt2(r.phillipTurnover)}</td>
+      <td class="${tClass}">${fmt2(tDiff)}</td>
+      <td contenteditable="true" data-field="futuPrice">${fmt2(r.futuPrice)}</td>
+      <td contenteditable="true" data-field="phillipPrice">${fmt2(r.phillipPrice)}</td>
+      <td class="${pClass}">${fmt2(pDiff)}</td>
+    </tr>`;
+  }).join('');
+}
 
-    currentRecords.sort((a, b) => a.time.localeCompare(b.time));
-    renderCurrentTable();
-    renderCharts();
+function findCard(code) {
+  return [...document.querySelectorAll('.stock-card')].find(c => c.dataset.code === code);
+}
+
+function refreshStock(stock) {
+  const card = findCard(stock.code);
+  if (!card) { renderAll(); return; }
+  renderBody(stock, card.querySelector('tbody'));
+  renderChartsFor(stock);
+}
+
+/* =========================================================
+   编辑
+   ========================================================= */
+function updateRecord(stock, idx, field, raw) {
+  const rec = stock.records[idx];
+  if (!rec) return;
+
+  if (field === 'time') {
+    rec.time = normTime(raw);
+  } else {
+    rec[field] = num(raw);
   }
 
-  function renderCurrentTable() {
-    const tbody = document.getElementById('tableBody');
-    if (currentRecords.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">No data yet. Click "Add Row" or wait for auto update.</td></tr>`;
-      return;
-    }
+  sortAndEnforce(stock.records);
+  refreshStock(stock);
+}
 
-    tbody.innerHTML = currentRecords.map((r, idx) => {
-      const tDiff = (r.futuTurnover - r.phillipTurnover).toFixed(2);
-      const pDiff = (r.futuPrice - r.phillipPrice).toFixed(2);
-      const tClass = tDiff > 0 ? 'diff-up' : (tDiff < 0 ? 'diff-down' : '');
-      const pClass = pDiff > 0 ? 'diff-up' : (pDiff < 0 ? 'diff-down' : '');
+/* =========================================================
+   图表
+   ========================================================= */
+function renderChartsFor(stock) {
+  const sid = safeId(stock.code);
+  const pCanvas = document.getElementById('chart-price-' + sid);
+  const tCanvas = document.getElementById('chart-turn-' + sid);
+  if (!pCanvas || !tCanvas) return;
 
-      return `
-        <tr>
-          <td contenteditable="true" onblur="updateRecord(${idx}, 'time', this.innerText)">${r.time}</td>
-          <td contenteditable="true" onblur="updateRecord(${idx}, 'futuTurnover', this.innerText)">${Number(r.futuTurnover).toFixed(2)}</td>
-          <td contenteditable="true" onblur="updateRecord(${idx}, 'phillipTurnover', this.innerText)">${Number(r.phillipTurnover).toFixed(2)}</td>
-          <td class="${tClass}">${tDiff}</td>
-          <td contenteditable="true" onblur="updateRecord(${idx}, 'futuPrice', this.innerText)">${Number(r.futuPrice).toFixed(2)}</td>
-          <td contenteditable="true" onblur="updateRecord(${idx}, 'phillipPrice', this.innerText)">${Number(r.phillipPrice).toFixed(2)}</td>
-          <td class="${pClass}">${pDiff}</td>
-        </tr>
-      `;
-    }).join('');
+  if (chartRefs[stock.code]) {
+    if (chartRefs[stock.code].price) chartRefs[stock.code].price.destroy();
+    if (chartRefs[stock.code].turnover) chartRefs[stock.code].turnover.destroy();
   }
 
-  function updateRecord(idx, field, value) {
-    if (field === 'time') {
-      currentRecords[idx].time = value.trim();
-    } else {
-      currentRecords[idx][field] = parseFloat(value) || 0;
-    }
-    renderCurrentTable();
-    renderCharts();
-  }
+  const labels = stock.records.map(r => r.time);
+  const priceFutu = stock.records.map(r => r.futuPrice > 0 ? r.futuPrice : null);
+  const pricePhil = stock.records.map(r => r.phillipPrice > 0 ? r.phillipPrice : null);
+  const turnFutu = stock.records.map(r => r.futuTurnover > 0 ? r.futuTurnover : null);
+  const turnPhil = stock.records.map(r => r.phillipTurnover > 0 ? r.phillipTurnover : null);
 
-  function renderCharts() {
-    const labels = currentRecords.map(r => r.time);
+  const baseOpts = {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+      tooltip: { enabled: true }
+    },
+    elements: { point: { radius: 3, hoverRadius: 5 } }
+  };
 
-    if (charts.price) charts.price.destroy();
-    if (charts.turnover) charts.turnover.destroy();
-
-    const commonOptions = {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { position: 'top' } },
-      scales: { y: { beginAtZero: false } }
-    };
-
-    charts.price = new Chart(document.getElementById('priceChart'), {
+  chartRefs[stock.code] = {
+    price: new Chart(pCanvas, {
       type: 'line',
       data: {
         labels,
         datasets: [
-          { label: 'Futu', data: currentRecords.map(r => r.futuPrice), borderColor: '#f97316', tension: 0.25, fill: false },
-          { label: 'Phillip', data: currentRecords.map(r => r.phillipPrice), borderColor: '#3b82f6', tension: 0.25, fill: false }
+          { label: 'Futu', data: priceFutu, borderColor: COLORS.futu, backgroundColor: COLORS.futu, tension: 0.25, spanGaps: true },
+          { label: 'Phillip', data: pricePhil, borderColor: COLORS.phillip, backgroundColor: COLORS.phillip, tension: 0.25, spanGaps: true }
         ]
       },
-      options: commonOptions
-    });
-
-    charts.turnover = new Chart(document.getElementById('turnoverChart'), {
+      options: { ...baseOpts, scales: { y: { beginAtZero: false } } }
+    }),
+    turnover: new Chart(tCanvas, {
       type: 'line',
       data: {
         labels,
         datasets: [
-          { label: 'Futu', data: currentRecords.map(r => r.futuTurnover), borderColor: '#f97316', tension: 0.25, fill: false },
-          { label: 'Phillip', data: currentRecords.map(r => r.phillipTurnover), borderColor: '#3b82f6', tension: 0.25, fill: false }
+          { label: 'Futu', data: turnFutu, borderColor: COLORS.futu, backgroundColor: COLORS.futu, tension: 0.25, spanGaps: true },
+          { label: 'Phillip', data: turnPhil, borderColor: COLORS.phillip, backgroundColor: COLORS.phillip, tension: 0.25, spanGaps: true }
         ]
       },
-      options: {
-        ...commonOptions,
-        scales: { y: { beginAtZero: true } }
-      }
+      options: { ...baseOpts, scales: { y: { beginAtZero: true } } }
+    })
+  };
+}
+
+/* =========================================================
+   列宽自由拖动
+   ========================================================= */
+function makeResizable(table) {
+  const cols = table.querySelectorAll('colgroup col');
+  if (!cols.length) return;
+
+  const firstRow = table.querySelector('thead tr:first-child');
+  const secondRow = table.querySelector('thead tr:nth-child(2)');
+  const targets = [];
+
+  const timeTh = firstRow ? firstRow.querySelector('th[rowspan]') : null;
+  if (timeTh) targets.push({ th: timeTh, col: 0 });
+
+  if (secondRow) {
+    let ci = 1;
+    secondRow.querySelectorAll('th').forEach(th => {
+      targets.push({ th, col: ci++ });
     });
   }
 
-  async function loadRealData() {
-    try {
-      const res = await fetch('./data.json?t=' + Date.now());
-      if (!res.ok) throw new Error('Failed to load data.json');
-      rawDataFromJson = await res.json();
-      filterAndRenderData();
-    } catch (e) {
-      console.warn(e);
-    }
-  }
+  targets.forEach(({ th, col }) => {
+    if (!cols[col] || th.querySelector('.col-resizer')) return;
 
-  function clearCurrentData() {
-    if (confirm('Clear all current data?')) {
-      currentRecords = [];
-      renderCurrentTable();
-      renderCharts();
-    }
-  }
+    const grip = document.createElement('div');
+    grip.className = 'col-resizer';
+    th.appendChild(grip);
 
-  function addEmptyRow() {
-    const now = new Date().toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit' });
-    currentRecords.push({
-      time: now,
-      futuTurnover: 0,
-      phillipTurnover: 0,
-      futuPrice: 0,
-      phillipPrice: 0
+    grip.addEventListener('mousedown', ev => {
+      ev.preventDefault();
+      ev.stopPropagation();
+
+      const startX = ev.pageX;
+      const rect = cols[col].getBoundingClientRect();
+      const startW = rect.width || th.getBoundingClientRect().width;
+
+      const onMove = e2 => {
+        const w = Math.max(56, Math.round(startW + e2.pageX - startX));
+        cols[col].style.width = w + 'px';
+      };
+      const onUp = () => {
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+      };
+
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
     });
-    renderCurrentTable();
-    renderCharts();
+  });
+}
+
+/* =========================================================
+   卡片操作
+   ========================================================= */
+function handleAction(act, stock) {
+  switch (act) {
+    case 'addRow':    addRow(stock); break;
+    case 'fillSlots': fillSlots(stock); break;
+    case 'excel':     exportExcel(stock); break;
+    case 'csv':       exportCSV(stock); break;
+    case 'png':       takeScreenshot(stock); break;
+    case 'clear':     clearStock(stock); break;
+    case 'remove':    removeStock(stock); break;
+  }
+}
+
+function addRow(stock) {
+  // 默认取「当前时间」，若重复则顺延 1 分钟
+  const now = new Date();
+  let offset = 0;
+  let t = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+  while (stock.records.some(r => r.time === t) && offset < 180) {
+    offset++;
+    const d = new Date(now.getTime() + offset * 60000);
+    t = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   }
 
-  async function takeScreenshot() {
-    const element = document.getElementById('captureArea');
-    try {
-      const canvas = await html2canvas(element, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        logging: false
+  // 新增行继承上一个时间点的数值，天然满足「后 >= 前」
+  let prev = null;
+  for (const r of stock.records) {
+    if (timeToMin(r.time) <= timeToMin(t)) prev = r;
+  }
+
+  stock.records.push({
+    time: t,
+    futuTurnover: prev ? prev.futuTurnover : 0,
+    phillipTurnover: prev ? prev.phillipTurnover : 0,
+    futuPrice: prev ? prev.futuPrice : 0,
+    phillipPrice: prev ? prev.phillipPrice : 0
+  });
+
+  sortAndEnforce(stock.records);
+  refreshStock(stock);
+}
+
+function fillSlots(stock) {
+  FIXED_TIMES.forEach(t => {
+    if (!stock.records.some(r => r.time === t)) {
+      stock.records.push({
+        time: t,
+        futuTurnover: 0,
+        phillipTurnover: 0,
+        futuPrice: 0,
+        phillipPrice: 0
       });
-      const link = document.createElement('a');
-      link.download = `GreyMarket_${activeStockCode}_${document.getElementById('recordDate').value}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    } catch (err) {
-      alert('Screenshot failed: ' + err.message);
     }
-  }
+  });
+  sortAndEnforce(stock.records);
+  refreshStock(stock);
+}
 
-  function exportExcel() {
-    const data = currentRecords.map(r => ({
-      Time: r.time,
-      'Futu Turnover': r.futuTurnover,
-      'Phillip Turnover': r.phillipTurnover,
-      'Turnover Diff': (r.futuTurnover - r.phillipTurnover).toFixed(2),
-      'Futu Price': r.futuPrice,
-      'Phillip Price': r.phillipPrice,
-      'Price Diff': (r.futuPrice - r.phillipPrice).toFixed(2)
-    }));
-    const ws = XLSX.utils.json_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Grey Market');
-    XLSX.writeFile(wb, `GreyMarket_${activeStockCode}_${document.getElementById('recordDate').value}.xlsx`);
-  }
+function clearStock(stock) {
+  if (!confirm(`確定清空 ${stock.code} 的所有記錄？`)) return;
+  stock.records = [];
+  refreshStock(stock);
+}
 
-  function exportCSV() {
-    let csv = 'Time,Futu Turnover,Phillip Turnover,Turnover Diff,Futu Price,Phillip Price,Price Diff\n';
-    currentRecords.forEach(r => {
-      csv += `${r.time},${r.futuTurnover},${r.phillipTurnover},${(r.futuTurnover-r.phillipTurnover).toFixed(2)},${r.futuPrice},${r.phillipPrice},${(r.futuPrice-r.phillipPrice).toFixed(2)}\n`;
+function removeStock(stock) {
+  if (!confirm(`確定移除 ${stock.code} 這隻股票？`)) return;
+  removedCodes.add(stock.code);
+  stocks = stocks.filter(s => s.code !== stock.code);
+  renderAll();
+}
+
+/* =========================================================
+   导出 / 截图
+   ========================================================= */
+function recordsToRows(stock) {
+  return stock.records.map(r => ({
+    Time: r.time,
+    'Futu Turnover (M)': r.futuTurnover,
+    'Phillip Turnover (M)': r.phillipTurnover,
+    'Turnover Diff': +fmt2(r.futuTurnover - r.phillipTurnover),
+    'Futu Price': r.futuPrice,
+    'Phillip Price': r.phillipPrice,
+    'Price Diff': +fmt2(r.futuPrice - r.phillipPrice)
+  }));
+}
+
+function exportExcel(stock) {
+  if (!stock.records.length) { alert('No data to export.'); return; }
+  const ws = XLSX.utils.json_to_sheet(recordsToRows(stock));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Grey Market');
+  XLSX.writeFile(wb, `GreyMarket_${stock.code}_${document.getElementById('recordDate').value}.xlsx`);
+}
+
+function exportAllExcel() {
+  if (!stocks.length) { alert('No data to export.'); return; }
+  const wb = XLSX.utils.book_new();
+  stocks.forEach(s => {
+    if (!s.records.length) return;
+    const ws = XLSX.utils.json_to_sheet(recordsToRows(s));
+    XLSX.utils.book_append_sheet(wb, ws, safeId(s.code).slice(0, 31));
+  });
+  if (!wb.SheetNames.length) { alert('No data to export.'); return; }
+  XLSX.writeFile(wb, `GreyMarket_All_${document.getElementById('recordDate').value}.xlsx`);
+}
+
+function exportCSV(stock) {
+  if (!stock.records.length) { alert('No data to export.'); return; }
+  let csv = 'Time,Futu Turnover,Phillip Turnover,Turnover Diff,Futu Price,Phillip Price,Price Diff\n';
+  stock.records.forEach(r => {
+    csv += [
+      r.time,
+      r.futuTurnover,
+      r.phillipTurnover,
+      fmt2(r.futuTurnover - r.phillipTurnover),
+      r.futuPrice,
+      r.phillipPrice,
+      fmt2(r.futuPrice - r.phillipPrice)
+    ].join(',') + '\n';
+  });
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `GreyMarket_${stock.code}_${document.getElementById('recordDate').value}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+}
+
+async function takeScreenshot(stock) {
+  const card = findCard(stock.code);
+  if (!card) return;
+  try {
+    const canvas = await html2canvas(card, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      logging: false
     });
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `GreyMarket_${activeStockCode}.csv`;
+    link.download = `GreyMarket_${stock.code}_${document.getElementById('recordDate').value}.png`;
+    link.href = canvas.toDataURL('image/png');
     link.click();
+  } catch (err) {
+    alert('Screenshot failed: ' + err.message);
+  }
+}
+
+/* =========================================================
+   数据加载 / 自动刷新
+   ========================================================= */
+async function loadRealData() {
+  try {
+    const res = await fetch('./data.json?t=' + Date.now());
+    if (!res.ok) throw new Error('data.json not found');
+    rawData = await res.json();
+  } catch (e) {
+    console.warn('data.json load failed:', e.message);
+    return;
   }
 
-  document.getElementById('startRecordBtn').addEventListener('click', function() {
-    if (refreshInterval) {
-      clearInterval(refreshInterval);
-      refreshInterval = null;
+  applyJsonData();
+  stocks.forEach(addDueFixedSlots);
+  stocks.forEach(s => sortAndEnforce(s.records));
+
+  // 正在编辑时不打断用户
+  const ae = document.activeElement;
+  if (ae && ae.isContentEditable) return;
+  renderAll();
+}
+
+function safeRenderAll() {
+  const ae = document.activeElement;
+  if (ae && ae.isContentEditable) return;
+  renderAll();
+}
+
+/* =========================================================
+   手动添加股票
+   ========================================================= */
+function addStockFromInput() {
+  const input = document.getElementById('stockCodeInput');
+  const code = normCode(input.value);
+  if (!code) { alert('請輸入有效的股票代碼，例如 3275.HK'); return; }
+
+  if (stocks.some(s => s.code === code)) {
+    alert(`${code} 已在列表中。`);
+    return;
+  }
+
+  removedCodes.delete(code);
+  const stock = { code, records: [] };
+
+  // 若 data.json 已有该股票当天数据，先并入
+  const today = document.getElementById('recordDate').value;
+  rawData.forEach(r => {
+    if (String(r.date || '').slice(0, 10) !== today) return;
+    if (normCode(r.code) !== code) return;
+    stock.records.push({
+      time: normTime(r.time),
+      futuTurnover: num(r.futu_turnover),
+      phillipTurnover: num(r.phillip_turnover),
+      futuPrice: num(r.futu_price),
+      phillipPrice: num(r.phillip_price)
+    });
+  });
+
+  addDueFixedSlots(stock);
+  sortAndEnforce(stock.records);
+
+  stocks.push(stock);
+  stocks.sort((a, b) => a.code.localeCompare(b.code));
+
+  input.value = '';
+  renderAll();
+
+  const card = findCard(code);
+  if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* =========================================================
+   初始化
+   ========================================================= */
+document.addEventListener('DOMContentLoaded', () => {
+  const dateInput = document.getElementById('recordDate');
+  const startBtn = document.getElementById('startRecordBtn');
+  const stockInput = document.getElementById('stockCodeInput');
+
+  dateInput.value = localDateStr(new Date());
+
+  dateInput.addEventListener('change', () => {
+    stocks = [];
+    rawData = [];
+    removedCodes.clear();
+    renderAll();
+    loadRealData();
+  });
+
+  document.getElementById('addStockBtn').addEventListener('click', addStockFromInput);
+  stockInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') addStockFromInput();
+  });
+
+  startBtn.addEventListener('click', function () {
+    if (refreshTimer) {
+      clearInterval(refreshTimer);
+      refreshTimer = null;
       this.innerText = 'Start Recording';
       return;
     }
     this.innerText = 'Recording...';
     loadRealData();
-    refreshInterval = setInterval(loadRealData, 30000);
+    refreshTimer = setInterval(loadRealData, 30000);
   });
 
-  document.addEventListener('DOMContentLoaded', loadRealData);
+  loadRealData();
+});
 </script>
 </body>
 </html>
