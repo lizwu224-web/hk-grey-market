@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Grey Market Record</title>
+<title>Grey Market Record · 手動添加</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -31,7 +31,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
     flex-wrap: wrap;
     gap: 12px;
   }
@@ -69,6 +69,7 @@
     margin-bottom: 16px;
     line-height: 1.6;
   }
+  .hint code { background: #e5e7eb; padding: 1px 5px; border-radius: 3px; }
 
   .cards { display: flex; flex-direction: column; gap: 24px; }
 
@@ -134,6 +135,20 @@
     background: #eff6ff;
   }
 
+  /* 單行刪除按鈕 */
+  .btn-delete-row {
+    padding: 2px 8px;
+    font-size: 14px;
+    line-height: 1.2;
+    border-radius: 4px;
+    border: 1px solid #fca5a5;
+    background: #fef2f2;
+    color: #b91c1c;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-delete-row:hover { background: #fecaca; }
+
   .col-resizer {
     position: absolute;
     top: 0;
@@ -197,7 +212,6 @@
 </head>
 <body>
 <div class="container">
-  <!-- 顶部控制区（不参与 PNG 截图） -->
   <div class="header">
     <h1>Grey Market Record</h1>
     <div class="header-controls">
@@ -208,28 +222,28 @@
       <button class="btn btn-outline" onclick="exportAllExcel()">Export All Excel</button>
     </div>
   </div>
+
   <div class="hint">
-    自動識別：讀取 <code>data.json</code> 中「記錄日期」當天的所有股票代碼，並為每隻新股自動建立獨立表格＋圖表。<br>
-    固定時間點：16:20 / 16:50 / 17:20 / 17:50 / 18:20 / 18:30（到點自動補行）；亦可按「Add Row」手動新增任意時間。<br>
-    Turnover 單調性：後一時點的 Turnover 不會小於前一時點；時間列永遠按先後順序自動排列。
+    <strong>添加股票：</strong>在右上角輸入代碼（如 <code>00977.HK</code>），按「Add Stock」即可建立表格。<br>
+    <strong>固定時間點：</strong>16:20 / 16:50 / 17:20 / 17:50 / 18:20 / 18:30（到點自動補行）；亦可按「Add Row」手動新增。<br>
+    <strong>Turnover 單調性：</strong>後一時點的 Turnover 不會小於前一時點；時間列永遠按先後順序自動排列。<br>
+    <strong>鍵盤導航：</strong>輸入數據時，可使用方向鍵（↑↓←→）或 Enter 鍵，快速切換到下一個數據格。
   </div>
 
-  <!-- 多股票卡片容器 -->
   <div class="cards" id="cardsContainer"></div>
 </div>
 
 <script>
 /* =========================================================
-   常量 & 状态
+   常量 & 狀態
    ========================================================= */
 const FIXED_TIMES = ['16:20', '16:50', '17:20', '17:50', '18:20', '18:30'];
 const COLORS = { futu: '#f97316', phillip: '#3b82f6' };
 
-let rawData = [];          // data.json 原始数据
-let stocks = [];           // [{ code, records: [{time, futuTurnover, phillipTurnover, futuPrice, phillipPrice}] }]
-const chartRefs = {};      // code -> { price, turnover }
-const removedCodes = new Set();
-let refreshTimer = null;
+let rawData = [];
+let stocks = [];
+const chartRefs = {};
+let pendingFocus = null; // 用於重繪後恢復焦點
 
 /* =========================================================
    小工具
@@ -244,7 +258,6 @@ function safeId(code) {
   return String(code).replace(/[^A-Za-z0-9]/g, '_');
 }
 
-/** 股票代码归一化：3275 / 3275.hk / 03275.HK -> 3275.HK */
 function normCode(v) {
   let s = String(v || '').trim().toUpperCase().replace(/\s+/g, '');
   if (!s) return '';
@@ -254,7 +267,6 @@ function normCode(v) {
   return s ? s + '.HK' : '';
 }
 
-/** 时间归一化：9:5 -> 09:05 ; 1620 -> 16:20 */
 function normTime(t) {
   const s = String(t || '').trim();
   let m = s.match(/^(\d{1,2})\s*[:：]\s*(\d{1,2})/);
@@ -277,13 +289,38 @@ function num(v) {
 
 const fmt2 = v => (Math.round((Number(v) || 0) * 100) / 100).toFixed(2);
 
+function normDateStr(s) {
+  const str = String(s || '').trim();
+  let m = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (m) return `${m[1]}-${pad2(m[2])}-${pad2(m[3])}`;
+  m = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+  if (m) return `${m[3]}-${pad2(m[2])}-${pad2(m[1])}`;
+  return str.slice(0, 10);
+}
+
+function placeCaretAtStart(el) {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  range.collapse(true);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
+function placeCaretAtEnd(el) {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  range.collapse(false);
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
 /* =========================================================
-   核心：排序 + Turnover 单调不减
+   核心：排序 + Turnover 單調不減
    ========================================================= */
 function sortAndEnforce(records) {
-  // 1) 时间先后排序
   records.sort((a, b) => timeToMin(a.time) - timeToMin(b.time));
-  // 2) Turnover 只能递增（后 >= 前）
   for (let i = 1; i < records.length; i++) {
     if (records[i].futuTurnover < records[i - 1].futuTurnover) {
       records[i].futuTurnover = records[i - 1].futuTurnover;
@@ -295,18 +332,42 @@ function sortAndEnforce(records) {
 }
 
 /* =========================================================
-   data.json 合并
+   固定時間點補行
+   ========================================================= */
+function addDueFixedSlots(stock) {
+  const todayStr = localDateStr(new Date());
+  if (document.getElementById('recordDate').value !== todayStr) return;
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+
+  FIXED_TIMES.forEach(t => {
+    if (timeToMin(t) <= nowMin && !stock.records.some(r => r.time === t)) {
+      stock.records.push({
+        time: t,
+        futuTurnover: 0,
+        phillipTurnover: 0,
+        futuPrice: 0,
+        phillipPrice: 0,
+        auto: true
+      });
+    }
+  });
+}
+
+/* =========================================================
+   data.json 合併（可選）
    ========================================================= */
 function applyJsonData() {
-  const today = document.getElementById('recordDate').value;
+  if (!rawData.length) return;
+
+  const todayNorm = normDateStr(document.getElementById('recordDate').value);
   const byCode = new Map();
 
   rawData.forEach(r => {
     if (!r) return;
-    const rDate = String(r.date || '').slice(0, 10);
-    if (rDate !== today) return;
+    if (normDateStr(r.date) !== todayNorm) return;
     const code = normCode(r.code);
-    if (!code || removedCodes.has(code)) return;
+    if (!code) return;
     if (!byCode.has(code)) byCode.set(code, []);
     byCode.get(code).push(r);
   });
@@ -335,32 +396,30 @@ function applyJsonData() {
   stocks.sort((a, b) => a.code.localeCompare(b.code));
 }
 
-/** 当天已到达的固定时间点自动补行 */
-function addDueFixedSlots(stock) {
-  const todayStr = localDateStr(new Date());
-  if (document.getElementById('recordDate').value !== todayStr) return;
-  const now = new Date();
-  const nowMin = now.getHours() * 60 + now.getMinutes();
-
-  FIXED_TIMES.forEach(t => {
-    if (timeToMin(t) <= nowMin && !stock.records.some(r => r.time === t)) {
-      stock.records.push({
-        time: t,
-        futuTurnover: 0,
-        phillipTurnover: 0,
-        futuPrice: 0,
-        phillipPrice: 0,
-        auto: true
-      });
-    }
-  });
-}
-
 /* =========================================================
    渲染
    ========================================================= */
+function restoreFocus() {
+  if (!pendingFocus) return;
+  const { code, rowIdx, colIdx, isStart, isEnd } = pendingFocus;
+  const card = findCard(code);
+  if (!card) { pendingFocus = null; return; }
+  const tbody = card.querySelector('tbody');
+  if (rowIdx >= 0 && rowIdx < tbody.children.length) {
+    const tr = tbody.children[rowIdx];
+    if (colIdx >= 0 && colIdx < tr.children.length) {
+      const td = tr.children[colIdx];
+      if (td && td.isContentEditable) {
+        td.focus();
+        if (isStart) placeCaretAtStart(td);
+        else if (isEnd) placeCaretAtEnd(td);
+      }
+    }
+  }
+  pendingFocus = null;
+}
+
 function renderAll() {
-  // 销毁所有旧图表
   Object.keys(chartRefs).forEach(k => {
     if (chartRefs[k].price) chartRefs[k].price.destroy();
     if (chartRefs[k].turnover) chartRefs[k].turnover.destroy();
@@ -373,7 +432,7 @@ function renderAll() {
   if (stocks.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'card';
-    empty.innerHTML = '<div class="empty-msg">此日期暫無暗盤新股數據。可手動輸入代碼後按「Add Stock」。</div>';
+    empty.innerHTML = '<div class="empty-msg">暫無股票。請在右上角輸入代碼（如 00977.HK），按「Add Stock」開始記錄。</div>';
     container.appendChild(empty);
     return;
   }
@@ -406,12 +465,14 @@ function buildCard(stock) {
           <col style="width:90px">
           <col style="width:110px"><col style="width:110px"><col style="width:100px">
           <col style="width:110px"><col style="width:110px"><col style="width:100px">
+          <col style="width:60px">
         </colgroup>
         <thead>
           <tr>
             <th rowspan="2">Time</th>
             <th colspan="3">Turnover (M)</th>
             <th colspan="3">Price (HKD)</th>
+            <th rowspan="2">Action</th>
           </tr>
           <tr>
             <th>Futu</th><th>Phillip</th><th>Diff</th>
@@ -438,7 +499,7 @@ function buildCard(stock) {
   renderBody(stock, tbody);
   makeResizable(card.querySelector('table'));
 
-  // 单元格失焦 -> 写回数据
+  // 失焦保存
   tbody.addEventListener('blur', e => {
     const td = e.target.closest('td[contenteditable]');
     if (!td) return;
@@ -448,7 +509,107 @@ function buildCard(stock) {
     updateRecord(stock, idx, td.dataset.field, td.innerText);
   }, true);
 
-  // 阻止粘贴富文本
+  // 點擊刪除按鈕
+  tbody.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-act="deleteRow"]');
+    if (btn) {
+      const idx = parseInt(btn.dataset.idx, 10);
+      deleteRow(stock, idx);
+    }
+  });
+
+  // 鍵盤導航與手動輸入
+  tbody.addEventListener('keydown', e => {
+    if (!e.target.isContentEditable) return;
+    const td = e.target;
+    const tr = td.closest('tr');
+    if (!tr) return;
+    const currentRowIdx = Array.from(tbody.children).indexOf(tr);
+    const currentColIdx = Array.from(tr.children).indexOf(td);
+    
+    let targetRowIdx = currentRowIdx;
+    let targetColIdx = currentColIdx;
+    let move = false;
+    let isStart = false;
+    let isEnd = false;
+
+    // 上下鍵切換行
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      targetRowIdx = Math.max(0, currentRowIdx - 1);
+      move = true;
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (currentRowIdx === tbody.children.length - 1) {
+        pendingFocus = { code: stock.code, rowIdx: currentRowIdx + 1, colIdx: currentColIdx, isStart: false, isEnd: false };
+        addRow(stock);
+        return;
+      }
+      targetRowIdx = Math.min(tbody.children.length - 1, currentRowIdx + 1);
+      move = true;
+    } 
+    // 左右鍵切換列（需在邊界）
+    else if (e.key === 'ArrowLeft') {
+      const sel = window.getSelection();
+      if (sel.rangeCount > 0) {
+        const range = sel.getRangeAt(0);
+        if (range.startOffset === 0 && range.endOffset === 0) {
+          if (currentColIdx > 0) {
+            targetColIdx = currentColIdx - 1;
+            move = true;
+            isEnd = true;
+          } else if (currentRowIdx > 0) {
+            targetRowIdx = currentRowIdx - 1;
+            const prevTr = tbody.children[targetRowIdx];
+            targetColIdx = prevTr.children.length - 2; // 最後一列是 Action 列，跳過
+            move = true;
+            isEnd = true;
+          }
+        }
+      }
+    } else if (e.key === 'ArrowRight') {
+      const sel = window.getSelection();
+      if (sel.rangeCount > 0) {
+        const range = sel.getRangeAt(0);
+        if (range.startOffset === td.innerText.length && range.endOffset === td.innerText.length) {
+          if (currentColIdx < tr.children.length - 2) {
+            targetColIdx = currentColIdx + 1;
+            move = true;
+            isStart = true;
+          } else if (currentRowIdx < tbody.children.length - 1) {
+            targetRowIdx = currentRowIdx + 1;
+            targetColIdx = 0;
+            move = true;
+            isStart = true;
+          }
+        }
+      }
+    } 
+    // Enter 鍵向下切換
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (currentRowIdx === tbody.children.length - 1) {
+        pendingFocus = { code: stock.code, rowIdx: currentRowIdx + 1, colIdx: currentColIdx, isStart: false, isEnd: false };
+        addRow(stock);
+        return;
+      }
+      targetRowIdx = Math.min(tbody.children.length - 1, currentRowIdx + 1);
+      move = true;
+    }
+
+    if (move && (targetRowIdx !== currentRowIdx || targetColIdx !== currentColIdx)) {
+      const targetTr = tbody.children[targetRowIdx];
+      if (targetTr) {
+        const targetTd = targetTr.children[targetColIdx];
+        if (targetTd && targetTd.isContentEditable) {
+          pendingFocus = { code: stock.code, rowIdx: targetRowIdx, colIdx: targetColIdx, isStart, isEnd };
+          td.blur(); // 觸發保存並重繪
+        }
+      }
+    }
+  });
+
+  // 阻擋富文本粘貼
   tbody.addEventListener('paste', e => {
     if (!e.target.closest('td[contenteditable]')) return;
     e.preventDefault();
@@ -456,7 +617,6 @@ function buildCard(stock) {
     document.execCommand('insertText', false, text.replace(/\s+/g, ' ').trim());
   });
 
-  // 工具栏
   card.querySelector('.toolbar').addEventListener('click', e => {
     const btn = e.target.closest('button[data-act]');
     if (!btn) return;
@@ -468,7 +628,7 @@ function buildCard(stock) {
 
 function renderBody(stock, tbody) {
   if (!stock.records.length) {
-    tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">No data yet. Click "Add Row" or "Fill 6 Slots".</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" class="empty-msg">No data yet. Click "Add Row" or "Fill 6 Slots".</td></tr>`;
     return;
   }
 
@@ -486,8 +646,11 @@ function renderBody(stock, tbody) {
       <td contenteditable="true" data-field="futuPrice">${fmt2(r.futuPrice)}</td>
       <td contenteditable="true" data-field="phillipPrice">${fmt2(r.phillipPrice)}</td>
       <td class="${pClass}">${fmt2(pDiff)}</td>
+      <td><button class="btn-delete-row" data-act="deleteRow" data-idx="${idx}" title="刪除本行">×</button></td>
     </tr>`;
   }).join('');
+
+  restoreFocus();
 }
 
 function findCard(code) {
@@ -502,25 +665,24 @@ function refreshStock(stock) {
 }
 
 /* =========================================================
-   编辑
+   編輯 / 圖表 / 列寬 / 操作 / 導出
    ========================================================= */
 function updateRecord(stock, idx, field, raw) {
   const rec = stock.records[idx];
   if (!rec) return;
-
-  if (field === 'time') {
-    rec.time = normTime(raw);
-  } else {
-    rec[field] = num(raw);
-  }
-
+  if (field === 'time') rec.time = normTime(raw);
+  else rec[field] = num(raw);
   sortAndEnforce(stock.records);
   refreshStock(stock);
 }
 
-/* =========================================================
-   图表
-   ========================================================= */
+function deleteRow(stock, idx) {
+  if (!confirm(`確定刪除這筆記錄？`)) return;
+  stock.records.splice(idx, 1);
+  sortAndEnforce(stock.records);
+  refreshStock(stock);
+}
+
 function renderChartsFor(stock) {
   const sid = safeId(stock.code);
   const pCanvas = document.getElementById('chart-price-' + sid);
@@ -575,9 +737,6 @@ function renderChartsFor(stock) {
   };
 }
 
-/* =========================================================
-   列宽自由拖动
-   ========================================================= */
 function makeResizable(table) {
   const cols = table.querySelectorAll('colgroup col');
   if (!cols.length) return;
@@ -630,9 +789,6 @@ function makeResizable(table) {
   });
 }
 
-/* =========================================================
-   卡片操作
-   ========================================================= */
 function handleAction(act, stock) {
   switch (act) {
     case 'addRow':    addRow(stock); break;
@@ -646,7 +802,6 @@ function handleAction(act, stock) {
 }
 
 function addRow(stock) {
-  // 默认取「当前时间」，若重复则顺延 1 分钟
   const now = new Date();
   let offset = 0;
   let t = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
@@ -656,7 +811,6 @@ function addRow(stock) {
     t = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   }
 
-  // 新增行继承上一个时间点的数值，天然满足「后 >= 前」
   let prev = null;
   for (const r of stock.records) {
     if (timeToMin(r.time) <= timeToMin(t)) prev = r;
@@ -698,14 +852,10 @@ function clearStock(stock) {
 
 function removeStock(stock) {
   if (!confirm(`確定移除 ${stock.code} 這隻股票？`)) return;
-  removedCodes.add(stock.code);
   stocks = stocks.filter(s => s.code !== stock.code);
   renderAll();
 }
 
-/* =========================================================
-   导出 / 截图
-   ========================================================= */
 function recordsToRows(stock) {
   return stock.records.map(r => ({
     Time: r.time,
@@ -780,37 +930,24 @@ async function takeScreenshot(stock) {
 }
 
 /* =========================================================
-   数据加载 / 自动刷新
+   數據加載 / 初始化
    ========================================================= */
 async function loadRealData() {
   try {
     const res = await fetch('./data.json?t=' + Date.now());
-    if (!res.ok) throw new Error('data.json not found');
-    rawData = await res.json();
+    if (res.ok) rawData = await res.json();
   } catch (e) {
-    console.warn('data.json load failed:', e.message);
-    return;
+    // 忽略，data.json 是可選的
   }
 
   applyJsonData();
   stocks.forEach(addDueFixedSlots);
   stocks.forEach(s => sortAndEnforce(s.records));
 
-  // 正在编辑时不打断用户
   const ae = document.activeElement;
-  if (ae && ae.isContentEditable) return;
-  renderAll();
+  if (!(ae && ae.isContentEditable)) renderAll();
 }
 
-function safeRenderAll() {
-  const ae = document.activeElement;
-  if (ae && ae.isContentEditable) return;
-  renderAll();
-}
-
-/* =========================================================
-   手动添加股票
-   ========================================================= */
 function addStockFromInput() {
   const input = document.getElementById('stockCodeInput');
   const code = normCode(input.value);
@@ -821,13 +958,11 @@ function addStockFromInput() {
     return;
   }
 
-  removedCodes.delete(code);
   const stock = { code, records: [] };
 
-  // 若 data.json 已有该股票当天数据，先并入
-  const today = document.getElementById('recordDate').value;
+  const todayNorm = normDateStr(document.getElementById('recordDate').value);
   rawData.forEach(r => {
-    if (String(r.date || '').slice(0, 10) !== today) return;
+    if (normDateStr(r.date) !== todayNorm) return;
     if (normCode(r.code) !== code) return;
     stock.records.push({
       time: normTime(r.time),
@@ -851,9 +986,6 @@ function addStockFromInput() {
   if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-/* =========================================================
-   初始化
-   ========================================================= */
 document.addEventListener('DOMContentLoaded', () => {
   const dateInput = document.getElementById('recordDate');
   const startBtn = document.getElementById('startRecordBtn');
@@ -864,7 +996,6 @@ document.addEventListener('DOMContentLoaded', () => {
   dateInput.addEventListener('change', () => {
     stocks = [];
     rawData = [];
-    removedCodes.clear();
     renderAll();
     loadRealData();
   });
