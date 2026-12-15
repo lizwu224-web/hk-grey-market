@@ -68,34 +68,6 @@
   }
   .hint code { background: #e5e7eb; padding: 1px 5px; border-radius: 3px; }
 
-  /* 小數位控制（不會被截圖） */
-  .decimal-control {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 16px;
-    font-size: 13px;
-    color: var(--text-muted);
-  }
-  .decimal-control label {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    cursor: pointer;
-    padding: 4px 10px;
-    border-radius: 6px;
-    border: 1px solid var(--border-color);
-    background: #fff;
-  }
-  .decimal-control input[type="radio"] {
-    accent-color: #111827;
-  }
-  .decimal-control label.active {
-    background: #111827;
-    color: #fff;
-    border-color: #111827;
-  }
-
   .cards { display: flex; flex-direction: column; gap: 24px; }
 
   .card {
@@ -120,6 +92,30 @@
     gap: 8px;
     margin-bottom: 18px;
     flex-wrap: wrap;
+    align-items: center;
+  }
+
+  /* 小數位選擇器（截圖時會被隱藏） */
+  .decimal-selector {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-right: 12px;
+  }
+  .decimal-selector button {
+    padding: 3px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .decimal-selector button.active {
+    background: #111827;
+    color: #fff;
+    border-color: #111827;
   }
 
   .table-wrap {
@@ -191,7 +187,6 @@
 </head>
 <body>
 <div class="container">
-  <!-- 上方控制區（不會被截圖） -->
   <div class="header">
     <h1>Grey Market Record</h1>
     <div class="header-controls">
@@ -206,18 +201,7 @@
   <div class="hint">
     <strong>Add Stock:</strong> Enter code (e.g. <code>00977.HK</code>) and click 「Add Stock」.<br>
     <strong>Fixed time slots:</strong> 16:20 / 16:50 / 17:20 / 17:50 / 18:20 / 18:30 (auto-added when due).<br>
-    All historical data is preserved. Price decimal places can be switched below.
-  </div>
-
-  <!-- 小數位控制（不會出現在 PNG） -->
-  <div class="decimal-control" id="decimalControl">
-    <span>Price Decimals:</span>
-    <label id="label2">
-      <input type="radio" name="priceDecimal" value="2" onchange="setPriceDecimal(2)"> 2
-    </label>
-    <label id="label3">
-      <input type="radio" name="priceDecimal" value="3" checked onchange="setPriceDecimal(3)"> 3
-    </label>
+    Each stock remembers its own price decimal setting (2 or 3). The setting is saved and will not change automatically.
   </div>
 
   <div class="cards" id="cardsContainer"></div>
@@ -229,10 +213,9 @@ const COLORS = { futu: '#f97316', phillip: '#3b82f6' };
 const STORAGE_PREFIX = 'grey_market_data_';
 
 let rawData = [];
-let stocks = [];
+let stocks = [];          // 每個 stock 現在會有 priceDecimal 屬性
 const chartRefs = {};
 let refreshTimer = null;
-let priceDecimal = 3;   // 預設 3 位
 
 const pad2 = n => String(n).padStart(2, '0');
 const localDateStr = d => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
@@ -266,20 +249,13 @@ function num(v) {
   return isNaN(n) ? 0 : n;
 }
 
-// 動態小數位
-function fmtPrice(v) {
-  const factor = Math.pow(10, priceDecimal);
-  return (Math.round((Number(v) || 0) * factor) / factor).toFixed(priceDecimal);
+// 根據該股票自己的設定格式化價格
+function fmtPrice(v, decimal) {
+  const d = decimal === 2 ? 2 : 3;
+  const factor = Math.pow(10, d);
+  return (Math.round((Number(v) || 0) * factor) / factor).toFixed(d);
 }
 const fmtTurn = v => (Math.round((Number(v) || 0) * 100) / 100).toFixed(2);
-
-function setPriceDecimal(d) {
-  priceDecimal = d;
-  // 更新按鈕樣式
-  document.getElementById('label2').classList.toggle('active', d === 2);
-  document.getElementById('label3').classList.toggle('active', d === 3);
-  renderAll();
-}
 
 function normDateStr(s) {
   const str = String(s || '').trim();
@@ -290,11 +266,15 @@ function normDateStr(s) {
   return str.slice(0, 10);
 }
 
-/* ========== LocalStorage ========== */
+/* ========== LocalStorage（會一起儲存每個股票的 priceDecimal） ========== */
 function saveToLocalStorage() {
   const date = document.getElementById('recordDate').value;
   if (!date) return;
-  const dataToSave = stocks.map(s => ({ code: s.code, records: s.records }));
+  const dataToSave = stocks.map(s => ({
+    code: s.code,
+    priceDecimal: s.priceDecimal || 3,
+    records: s.records
+  }));
   try {
     localStorage.setItem(STORAGE_PREFIX + date, JSON.stringify(dataToSave));
   } catch (e) {}
@@ -363,7 +343,7 @@ function applyJsonData() {
   byCode.forEach((rows, code) => {
     let stock = stocks.find(s => s.code === code);
     if (!stock) {
-      stock = { code, records: [] };
+      stock = { code, priceDecimal: 3, records: [] };  // 預設 3 位
       stocks.push(stock);
     }
     rows.forEach(r => {
@@ -389,9 +369,19 @@ function applyJsonData() {
   });
 }
 
+/* ========== 切換單一股票的小數位 ========== */
+function setStockDecimal(code, decimal) {
+  const stock = stocks.find(s => s.code === code);
+  if (!stock) return;
+  stock.priceDecimal = decimal;
+  saveToLocalStorage();   // 立刻記住
+  renderAll();
+}
+
 /* ========== 渲染卡片 ========== */
 function renderStockCard(stock) {
   const id = safeId(stock.code);
+  const dec = stock.priceDecimal === 2 ? 2 : 3;
   sortAndEnforce(stock.records);
 
   const rowsHtml = stock.records.length === 0
@@ -407,9 +397,9 @@ function renderStockCard(stock) {
             <td contenteditable="true" data-field="futuTurnover" data-idx="${idx}">${fmtTurn(r.futuTurnover)}</td>
             <td contenteditable="true" data-field="phillipTurnover" data-idx="${idx}">${fmtTurn(r.phillipTurnover)}</td>
             <td class="${tClass}">${fmtTurn(tDiff)}</td>
-            <td contenteditable="true" data-field="futuPrice" data-idx="${idx}">${fmtPrice(r.futuPrice)}</td>
-            <td contenteditable="true" data-field="phillipPrice" data-idx="${idx}">${fmtPrice(r.phillipPrice)}</td>
-            <td class="${pClass}">${fmtPrice(pDiff)}</td>
+            <td contenteditable="true" data-field="futuPrice" data-idx="${idx}">${fmtPrice(r.futuPrice, dec)}</td>
+            <td contenteditable="true" data-field="phillipPrice" data-idx="${idx}">${fmtPrice(r.phillipPrice, dec)}</td>
+            <td class="${pClass}">${fmtPrice(pDiff, dec)}</td>
           </tr>`;
       }).join('');
 
@@ -417,10 +407,16 @@ function renderStockCard(stock) {
     <div class="card" id="card_${id}">
       <div class="stock-title">${stock.code}</div>
       <div class="toolbar">
-        <button class="btn btn-outline btn-sm" onclick="addRow('${stock.code}')">Add Row</button>
-        <button class="btn btn-outline btn-sm" onclick="exportStockExcel('${stock.code}')">Excel</button>
-        <button class="btn btn-outline btn-sm" onclick="takeScreenshot('${id}')">PNG</button>
-        <button class="btn btn-outline btn-sm" onclick="removeStock('${stock.code}')">Remove</button>
+        <!-- 這個區域在截圖時會被隱藏 -->
+        <div class="decimal-selector no-capture">
+          <span>Price Decimals:</span>
+          <button class="${dec === 2 ? 'active' : ''}" onclick="setStockDecimal('${stock.code}', 2)">2</button>
+          <button class="${dec === 3 ? 'active' : ''}" onclick="setStockDecimal('${stock.code}', 3)">3</button>
+        </div>
+        <button class="btn btn-outline btn-sm no-capture" onclick="addRow('${stock.code}')">Add Row</button>
+        <button class="btn btn-outline btn-sm no-capture" onclick="exportStockExcel('${stock.code}')">Excel</button>
+        <button class="btn btn-outline btn-sm no-capture" onclick="takeScreenshot('${id}')">PNG</button>
+        <button class="btn btn-outline btn-sm no-capture" onclick="removeStock('${stock.code}')">Remove</button>
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -537,7 +533,7 @@ function addStock() {
   const code = normCode(document.getElementById('stockCodeInput').value);
   if (!code) return alert('Invalid stock code');
   if (stocks.find(s => s.code === code)) return alert('Already exists');
-  stocks.push({ code, records: [] });
+  stocks.push({ code, priceDecimal: 3, records: [] });  // 新股票預設 3 位
   addDueFixedSlots(stocks[stocks.length - 1]);
   saveToLocalStorage();
   renderAll();
@@ -550,6 +546,7 @@ async function loadData() {
   if (local && Array.isArray(local)) {
     stocks = local.map(s => ({
       code: normCode(s.code),
+      priceDecimal: s.priceDecimal === 2 ? 2 : 3,   // 恢復每個股票自己的設定
       records: (s.records || []).map(r => ({
         time: normTime(r.time),
         futuTurnover: num(r.futuTurnover),
@@ -580,6 +577,7 @@ async function loadData() {
 function exportStockExcel(code) {
   const stock = stocks.find(s => s.code === code);
   if (!stock) return;
+  const dec = stock.priceDecimal === 2 ? 2 : 3;
   const data = stock.records.map(r => ({
     Time: r.time,
     'Futu Turnover': r.futuTurnover,
@@ -587,7 +585,7 @@ function exportStockExcel(code) {
     'Turnover Diff': +(r.futuTurnover - r.phillipTurnover).toFixed(2),
     'Futu Price': r.futuPrice,
     'Phillip Price': r.phillipPrice,
-    'Price Diff': +(r.futuPrice - r.phillipPrice).toFixed(priceDecimal)
+    'Price Diff': +(r.futuPrice - r.phillipPrice).toFixed(dec)
   }));
   const ws = XLSX.utils.json_to_sheet(data);
   const wb = XLSX.utils.book_new();
@@ -598,6 +596,7 @@ function exportStockExcel(code) {
 function exportAllExcel() {
   const wb = XLSX.utils.book_new();
   stocks.forEach(stock => {
+    const dec = stock.priceDecimal === 2 ? 2 : 3;
     const data = stock.records.map(r => ({
       Time: r.time,
       'Futu Turnover': r.futuTurnover,
@@ -605,7 +604,7 @@ function exportAllExcel() {
       'Turnover Diff': +(r.futuTurnover - r.phillipTurnover).toFixed(2),
       'Futu Price': r.futuPrice,
       'Phillip Price': r.phillipPrice,
-      'Price Diff': +(r.futuPrice - r.phillipPrice).toFixed(priceDecimal)
+      'Price Diff': +(r.futuPrice - r.phillipPrice).toFixed(dec)
     }));
     const ws = XLSX.utils.json_to_sheet(data);
     XLSX.utils.book_append_sheet(wb, ws, stock.code.replace('.HK',''));
@@ -616,6 +615,11 @@ function exportAllExcel() {
 async function takeScreenshot(id) {
   const el = document.getElementById('card_' + id);
   if (!el) return;
+
+  // 截圖前隱藏所有 no-capture 元素
+  const hideList = el.querySelectorAll('.no-capture');
+  hideList.forEach(n => n.style.visibility = 'hidden');
+
   try {
     const canvas = await html2canvas(el, {
       scale: 2,
@@ -629,6 +633,9 @@ async function takeScreenshot(id) {
     link.click();
   } catch (e) {
     alert('Screenshot failed: ' + e.message);
+  } finally {
+    // 截圖後恢復顯示
+    hideList.forEach(n => n.style.visibility = 'visible');
   }
 }
 
@@ -651,9 +658,6 @@ document.getElementById('startRecordBtn').addEventListener('click', function() {
   loadData();
   refreshTimer = setInterval(loadData, 30000);
 });
-
-// 初始化小數位按鈕樣式
-document.getElementById('label3').classList.add('active');
 
 document.addEventListener('DOMContentLoaded', loadData);
 </script>
