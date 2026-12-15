@@ -128,5 +128,15 @@
     "futu_turnover": 0,
     "phillip_turnover": 0,
     "spread": 0.015
+  },
+  {
+    "date": "2026-12-15",
+    "time": "19:35",
+    "code": "07682.HK",
+    "futu_price": 1.26,
+    "phillip_price": 1.24,
+    "futu_turnover": 0,
+    "phillip_turnover": 0,
+    "spread": 0.02
   }
 ]
