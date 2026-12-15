@@ -68,6 +68,34 @@
   }
   .hint code { background: #e5e7eb; padding: 1px 5px; border-radius: 3px; }
 
+  /* 小數位控制（不會被截圖） */
+  .decimal-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .decimal-control label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: #fff;
+  }
+  .decimal-control input[type="radio"] {
+    accent-color: #111827;
+  }
+  .decimal-control label.active {
+    background: #111827;
+    color: #fff;
+    border-color: #111827;
+  }
+
   .cards { display: flex; flex-direction: column; gap: 24px; }
 
   .card {
@@ -163,6 +191,7 @@
 </head>
 <body>
 <div class="container">
+  <!-- 上方控制區（不會被截圖） -->
   <div class="header">
     <h1>Grey Market Record</h1>
     <div class="header-controls">
@@ -177,7 +206,18 @@
   <div class="hint">
     <strong>Add Stock:</strong> Enter code (e.g. <code>00977.HK</code>) and click 「Add Stock」.<br>
     <strong>Fixed time slots:</strong> 16:20 / 16:50 / 17:20 / 17:50 / 18:20 / 18:30 (auto-added when due).<br>
-    <strong>Price</strong> is displayed with <strong>3 decimal places</strong>. All historical data is preserved.
+    All historical data is preserved. Price decimal places can be switched below.
+  </div>
+
+  <!-- 小數位控制（不會出現在 PNG） -->
+  <div class="decimal-control" id="decimalControl">
+    <span>Price Decimals:</span>
+    <label id="label2">
+      <input type="radio" name="priceDecimal" value="2" onchange="setPriceDecimal(2)"> 2
+    </label>
+    <label id="label3">
+      <input type="radio" name="priceDecimal" value="3" checked onchange="setPriceDecimal(3)"> 3
+    </label>
   </div>
 
   <div class="cards" id="cardsContainer"></div>
@@ -192,6 +232,7 @@ let rawData = [];
 let stocks = [];
 const chartRefs = {};
 let refreshTimer = null;
+let priceDecimal = 3;   // 預設 3 位
 
 const pad2 = n => String(n).padStart(2, '0');
 const localDateStr = d => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
@@ -225,9 +266,20 @@ function num(v) {
   return isNaN(n) ? 0 : n;
 }
 
-// ★ 價格用 3 位小數，成交額用 2 位
-const fmtPrice = v => (Math.round((Number(v) || 0) * 1000) / 1000).toFixed(3);
-const fmtTurn  = v => (Math.round((Number(v) || 0) * 100) / 100).toFixed(2);
+// 動態小數位
+function fmtPrice(v) {
+  const factor = Math.pow(10, priceDecimal);
+  return (Math.round((Number(v) || 0) * factor) / factor).toFixed(priceDecimal);
+}
+const fmtTurn = v => (Math.round((Number(v) || 0) * 100) / 100).toFixed(2);
+
+function setPriceDecimal(d) {
+  priceDecimal = d;
+  // 更新按鈕樣式
+  document.getElementById('label2').classList.toggle('active', d === 2);
+  document.getElementById('label3').classList.toggle('active', d === 3);
+  renderAll();
+}
 
 function normDateStr(s) {
   const str = String(s || '').trim();
@@ -238,16 +290,14 @@ function normDateStr(s) {
   return str.slice(0, 10);
 }
 
-/* ========== LocalStorage 持久化（保護歷史資料） ========== */
+/* ========== LocalStorage ========== */
 function saveToLocalStorage() {
   const date = document.getElementById('recordDate').value;
   if (!date) return;
   const dataToSave = stocks.map(s => ({ code: s.code, records: s.records }));
   try {
     localStorage.setItem(STORAGE_PREFIX + date, JSON.stringify(dataToSave));
-  } catch (e) {
-    console.warn('LocalStorage save failed', e);
-  }
+  } catch (e) {}
 }
 
 function loadFromLocalStorage() {
@@ -261,7 +311,7 @@ function loadFromLocalStorage() {
   }
 }
 
-/* ========== 排序 + Turnover 單調不減 ========== */
+/* ========== 排序 + Turnover 單調 ========== */
 function sortAndEnforce(records) {
   records.sort((a, b) => timeToMin(a.time) - timeToMin(b.time));
   for (let i = 1; i < records.length; i++) {
@@ -274,7 +324,7 @@ function sortAndEnforce(records) {
   }
 }
 
-/* ========== 固定時間點自動補行 ========== */
+/* ========== 固定時間點 ========== */
 function addDueFixedSlots(stock) {
   const todayStr = localDateStr(new Date());
   if (document.getElementById('recordDate').value !== todayStr) return;
@@ -295,7 +345,7 @@ function addDueFixedSlots(stock) {
   });
 }
 
-/* ========== 合併 data.json（只補充，不覆蓋已有手動資料） ========== */
+/* ========== 合併 data.json ========== */
 function applyJsonData() {
   if (!rawData.length) return;
   const todayNorm = normDateStr(document.getElementById('recordDate').value);
@@ -321,7 +371,6 @@ function applyJsonData() {
       if (!t) return;
       const existing = stock.records.find(x => x.time === t);
       if (existing) {
-        // 只在原本是 0 的時候才用 json 的值補充，避免覆蓋手動輸入
         if (!existing.futuPrice) existing.futuPrice = num(r.futu_price);
         if (!existing.phillipPrice) existing.phillipPrice = num(r.phillip_price);
         if (!existing.futuTurnover) existing.futuTurnover = num(r.futu_turnover);
@@ -340,7 +389,7 @@ function applyJsonData() {
   });
 }
 
-/* ========== 渲染單一股票卡片 ========== */
+/* ========== 渲染卡片 ========== */
 function renderStockCard(stock) {
   const id = safeId(stock.code);
   sortAndEnforce(stock.records);
@@ -348,8 +397,8 @@ function renderStockCard(stock) {
   const rowsHtml = stock.records.length === 0
     ? `<tr><td colspan="7" class="empty-msg">No data yet</td></tr>`
     : stock.records.map((r, idx) => {
-        const tDiff = (r.futuTurnover - r.phillipTurnover);
-        const pDiff = (r.futuPrice - r.phillipPrice);
+        const tDiff = r.futuTurnover - r.phillipTurnover;
+        const pDiff = r.futuPrice - r.phillipPrice;
         const tClass = tDiff > 0 ? 'diff-up' : (tDiff < 0 ? 'diff-down' : '');
         const pClass = pDiff > 0 ? 'diff-up' : (pDiff < 0 ? 'diff-down' : '');
         return `
@@ -402,7 +451,6 @@ function renderStockCard(stock) {
     </div>`;
 }
 
-/* ========== 更新圖表 ========== */
 function updateCharts(stock) {
   const id = safeId(stock.code);
   const labels = stock.records.map(r => r.time);
@@ -441,13 +489,11 @@ function updateCharts(stock) {
   });
 }
 
-/* ========== 完整重新渲染 ========== */
 function renderAll() {
   const container = document.getElementById('cardsContainer');
   container.innerHTML = stocks.map(s => renderStockCard(s)).join('');
   stocks.forEach(s => {
     updateCharts(s);
-    // 綁定編輯事件
     const id = safeId(s.code);
     const tbody = document.getElementById('tbody_' + id);
     if (!tbody) return;
@@ -469,18 +515,12 @@ function renderAll() {
   });
 }
 
-/* ========== 操作函數 ========== */
+/* ========== 操作 ========== */
 function addRow(code) {
   const stock = stocks.find(s => s.code === code);
   if (!stock) return;
   const now = new Date().toLocaleTimeString('en-GB', { hour12: false, hour: '2-digit', minute: '2-digit' });
-  stock.records.push({
-    time: now,
-    futuTurnover: 0,
-    phillipTurnover: 0,
-    futuPrice: 0,
-    phillipPrice: 0
-  });
+  stock.records.push({ time: now, futuTurnover: 0, phillipTurnover: 0, futuPrice: 0, phillipPrice: 0 });
   sortAndEnforce(stock.records);
   saveToLocalStorage();
   renderAll();
@@ -504,9 +544,8 @@ function addStock() {
   document.getElementById('stockCodeInput').value = '';
 }
 
-/* ========== 載入資料 ========== */
+/* ========== 載入 ========== */
 async function loadData() {
-  // 1. 先載入 localStorage（手動修改優先）
   const local = loadFromLocalStorage();
   if (local && Array.isArray(local)) {
     stocks = local.map(s => ({
@@ -523,21 +562,16 @@ async function loadData() {
     stocks = [];
   }
 
-  // 2. 再合併 data.json（只補充缺失）
   try {
     const res = await fetch('./data.json?t=' + Date.now());
     if (res.ok) {
       rawData = await res.json();
       applyJsonData();
     }
-  } catch (e) {
-    console.warn('data.json load failed', e);
-  }
+  } catch (e) {}
 
-  // 3. 補固定時間點
   stocks.forEach(addDueFixedSlots);
   stocks.forEach(s => sortAndEnforce(s.records));
-
   renderAll();
   saveToLocalStorage();
 }
@@ -553,7 +587,7 @@ function exportStockExcel(code) {
     'Turnover Diff': +(r.futuTurnover - r.phillipTurnover).toFixed(2),
     'Futu Price': r.futuPrice,
     'Phillip Price': r.phillipPrice,
-    'Price Diff': +(r.futuPrice - r.phillipPrice).toFixed(3)
+    'Price Diff': +(r.futuPrice - r.phillipPrice).toFixed(priceDecimal)
   }));
   const ws = XLSX.utils.json_to_sheet(data);
   const wb = XLSX.utils.book_new();
@@ -571,7 +605,7 @@ function exportAllExcel() {
       'Turnover Diff': +(r.futuTurnover - r.phillipTurnover).toFixed(2),
       'Futu Price': r.futuPrice,
       'Phillip Price': r.phillipPrice,
-      'Price Diff': +(r.futuPrice - r.phillipPrice).toFixed(3)
+      'Price Diff': +(r.futuPrice - r.phillipPrice).toFixed(priceDecimal)
     }));
     const ws = XLSX.utils.json_to_sheet(data);
     XLSX.utils.book_append_sheet(wb, ws, stock.code.replace('.HK',''));
@@ -583,7 +617,12 @@ async function takeScreenshot(id) {
   const el = document.getElementById('card_' + id);
   if (!el) return;
   try {
-    const canvas = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+    const canvas = await html2canvas(el, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      logging: false
+    });
     const link = document.createElement('a');
     link.download = `GreyMarket_${id}_${document.getElementById('recordDate').value}.png`;
     link.href = canvas.toDataURL('image/png');
@@ -593,7 +632,7 @@ async function takeScreenshot(id) {
   }
 }
 
-/* ========== 事件綁定 ========== */
+/* ========== 事件 ========== */
 document.getElementById('recordDate').value = localDateStr(new Date());
 document.getElementById('recordDate').addEventListener('change', loadData);
 document.getElementById('addStockBtn').addEventListener('click', addStock);
@@ -612,6 +651,9 @@ document.getElementById('startRecordBtn').addEventListener('click', function() {
   loadData();
   refreshTimer = setInterval(loadData, 30000);
 });
+
+// 初始化小數位按鈕樣式
+document.getElementById('label3').classList.add('active');
 
 document.addEventListener('DOMContentLoaded', loadData);
 </script>
