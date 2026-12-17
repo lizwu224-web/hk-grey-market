@@ -95,7 +95,6 @@
     align-items: center;
   }
 
-  /* 小數位選擇器（截圖時會被隱藏） */
   .decimal-selector {
     display: flex;
     align-items: center;
@@ -200,8 +199,9 @@
 
   <div class="hint">
     <strong>Add Stock:</strong> Enter code (e.g. <code>00977.HK</code>) and click 「Add Stock」.<br>
-    <strong>Fixed time slots:</strong> 16:20 / 16:50 / 17:20 / 17:50 / 18:20 / 18:30 (auto-added when due).<br>
-    Each stock remembers its own price decimal setting (2 or 3). The setting is saved and will not change automatically.
+    <strong>+ Fixed Times:</strong> One-click add 16:20 / 16:50 / 17:20 / 17:50 / 18:20 / 18:30.<br>
+    <strong>Turnover rule:</strong> Later time can only be ≥ earlier time (enforced automatically).<br>
+    Each stock remembers its own price decimal setting (2 or 3).
   </div>
 
   <div class="cards" id="cardsContainer"></div>
@@ -213,7 +213,7 @@ const COLORS = { futu: '#f97316', phillip: '#3b82f6' };
 const STORAGE_PREFIX = 'grey_market_data_';
 
 let rawData = [];
-let stocks = [];          // 每個 stock 現在會有 priceDecimal 屬性
+let stocks = [];
 const chartRefs = {};
 let refreshTimer = null;
 
@@ -249,7 +249,6 @@ function num(v) {
   return isNaN(n) ? 0 : n;
 }
 
-// 根據該股票自己的設定格式化價格
 function fmtPrice(v, decimal) {
   const d = decimal === 2 ? 2 : 3;
   const factor = Math.pow(10, d);
@@ -266,7 +265,7 @@ function normDateStr(s) {
   return str.slice(0, 10);
 }
 
-/* ========== LocalStorage（會一起儲存每個股票的 priceDecimal） ========== */
+/* ========== LocalStorage ========== */
 function saveToLocalStorage() {
   const date = document.getElementById('recordDate').value;
   if (!date) return;
@@ -291,7 +290,7 @@ function loadFromLocalStorage() {
   }
 }
 
-/* ========== 排序 + Turnover 單調 ========== */
+/* ========== 核心：排序 + Turnover 越晚只能越大 ========== */
 function sortAndEnforce(records) {
   records.sort((a, b) => timeToMin(a.time) - timeToMin(b.time));
   for (let i = 1; i < records.length; i++) {
@@ -304,25 +303,32 @@ function sortAndEnforce(records) {
   }
 }
 
-/* ========== 固定時間點 ========== */
-function addDueFixedSlots(stock) {
-  const todayStr = localDateStr(new Date());
-  if (document.getElementById('recordDate').value !== todayStr) return;
-  const now = new Date();
-  const nowMin = now.getHours() * 60 + now.getMinutes();
+/* ========== 一鍵加入六個固定時間 ========== */
+function addFixedTimes(code) {
+  const stock = stocks.find(s => s.code === code);
+  if (!stock) return;
 
+  let added = 0;
   FIXED_TIMES.forEach(t => {
-    if (timeToMin(t) <= nowMin && !stock.records.some(r => r.time === t)) {
+    if (!stock.records.some(r => r.time === t)) {
       stock.records.push({
         time: t,
         futuTurnover: 0,
         phillipTurnover: 0,
         futuPrice: 0,
-        phillipPrice: 0,
-        auto: true
+        phillipPrice: 0
       });
+      added++;
     }
   });
+
+  sortAndEnforce(stock.records);
+  saveToLocalStorage();
+  renderAll();
+
+  if (added === 0) {
+    alert('All 6 fixed time slots already exist.');
+  }
 }
 
 /* ========== 合併 data.json ========== */
@@ -343,7 +349,7 @@ function applyJsonData() {
   byCode.forEach((rows, code) => {
     let stock = stocks.find(s => s.code === code);
     if (!stock) {
-      stock = { code, priceDecimal: 3, records: [] };  // 預設 3 位
+      stock = { code, priceDecimal: 3, records: [] };
       stocks.push(stock);
     }
     rows.forEach(r => {
@@ -369,12 +375,12 @@ function applyJsonData() {
   });
 }
 
-/* ========== 切換單一股票的小數位 ========== */
+/* ========== 切換小數位 ========== */
 function setStockDecimal(code, decimal) {
   const stock = stocks.find(s => s.code === code);
   if (!stock) return;
   stock.priceDecimal = decimal;
-  saveToLocalStorage();   // 立刻記住
+  saveToLocalStorage();
   renderAll();
 }
 
@@ -385,7 +391,7 @@ function renderStockCard(stock) {
   sortAndEnforce(stock.records);
 
   const rowsHtml = stock.records.length === 0
-    ? `<tr><td colspan="7" class="empty-msg">No data yet</td></tr>`
+    ? `<tr><td colspan="7" class="empty-msg">No data yet. Click 「+ Fixed Times」 to add 6 time slots.</td></tr>`
     : stock.records.map((r, idx) => {
         const tDiff = r.futuTurnover - r.phillipTurnover;
         const pDiff = r.futuPrice - r.phillipPrice;
@@ -407,12 +413,12 @@ function renderStockCard(stock) {
     <div class="card" id="card_${id}">
       <div class="stock-title">${stock.code}</div>
       <div class="toolbar">
-        <!-- 這個區域在截圖時會被隱藏 -->
         <div class="decimal-selector no-capture">
           <span>Price Decimals:</span>
           <button class="${dec === 2 ? 'active' : ''}" onclick="setStockDecimal('${stock.code}', 2)">2</button>
           <button class="${dec === 3 ? 'active' : ''}" onclick="setStockDecimal('${stock.code}', 3)">3</button>
         </div>
+        <button class="btn btn-outline btn-sm no-capture" onclick="addFixedTimes('${stock.code}')">+ Fixed Times</button>
         <button class="btn btn-outline btn-sm no-capture" onclick="addRow('${stock.code}')">Add Row</button>
         <button class="btn btn-outline btn-sm no-capture" onclick="exportStockExcel('${stock.code}')">Excel</button>
         <button class="btn btn-outline btn-sm no-capture" onclick="takeScreenshot('${id}')">PNG</button>
@@ -503,7 +509,7 @@ function renderAll() {
         } else {
           s.records[idx][field] = num(val);
         }
-        sortAndEnforce(s.records);
+        sortAndEnforce(s.records);   // 強制 Turnover 越晚越大
         saveToLocalStorage();
         renderAll();
       });
@@ -533,8 +539,7 @@ function addStock() {
   const code = normCode(document.getElementById('stockCodeInput').value);
   if (!code) return alert('Invalid stock code');
   if (stocks.find(s => s.code === code)) return alert('Already exists');
-  stocks.push({ code, priceDecimal: 3, records: [] });  // 新股票預設 3 位
-  addDueFixedSlots(stocks[stocks.length - 1]);
+  stocks.push({ code, priceDecimal: 3, records: [] });
   saveToLocalStorage();
   renderAll();
   document.getElementById('stockCodeInput').value = '';
@@ -546,7 +551,7 @@ async function loadData() {
   if (local && Array.isArray(local)) {
     stocks = local.map(s => ({
       code: normCode(s.code),
-      priceDecimal: s.priceDecimal === 2 ? 2 : 3,   // 恢復每個股票自己的設定
+      priceDecimal: s.priceDecimal === 2 ? 2 : 3,
       records: (s.records || []).map(r => ({
         time: normTime(r.time),
         futuTurnover: num(r.futuTurnover),
@@ -567,7 +572,6 @@ async function loadData() {
     }
   } catch (e) {}
 
-  stocks.forEach(addDueFixedSlots);
   stocks.forEach(s => sortAndEnforce(s.records));
   renderAll();
   saveToLocalStorage();
@@ -616,7 +620,6 @@ async function takeScreenshot(id) {
   const el = document.getElementById('card_' + id);
   if (!el) return;
 
-  // 截圖前隱藏所有 no-capture 元素
   const hideList = el.querySelectorAll('.no-capture');
   hideList.forEach(n => n.style.visibility = 'hidden');
 
@@ -634,7 +637,6 @@ async function takeScreenshot(id) {
   } catch (e) {
     alert('Screenshot failed: ' + e.message);
   } finally {
-    // 截圖後恢復顯示
     hideList.forEach(n => n.style.visibility = 'visible');
   }
 }
