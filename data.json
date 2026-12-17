@@ -148,5 +148,15 @@
     "futu_turnover": 0,
     "phillip_turnover": 0,
     "spread": -0.8
+  },
+  {
+    "date": "2026-12-17",
+    "time": "17:30",
+    "code": "06800.HK",
+    "futu_price": 277.0,
+    "phillip_price": 278.8,
+    "futu_turnover": 0,
+    "phillip_turnover": 0,
+    "spread": -1.8
   }
 ]
