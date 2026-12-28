@@ -188,5 +188,15 @@
     "futu_turnover": 0,
     "phillip_turnover": 0,
     "spread": -0.07
+  },
+  {
+    "date": "2026-12-28",
+    "time": "17:54",
+    "code": "03917.HK",
+    "futu_price": 9.24,
+    "phillip_price": 9.21,
+    "futu_turnover": 0,
+    "phillip_turnover": 0,
+    "spread": 0.03
   }
 ]
